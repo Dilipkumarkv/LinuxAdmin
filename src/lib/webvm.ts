@@ -26,7 +26,7 @@ export async function initializeVM(memoryMB = 256): Promise<void> {
 
   initPromise = (async () => {
     try {
-      const { default: CheerpX } = await import('@leaningtech/cheerpx');
+      const CheerpX = await import('@leaningtech/cheerpx');
       cheerpxModule = CheerpX;
 
       // Create block device from disk image
