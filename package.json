@@ -11,6 +11,7 @@
     "task:compile": "node scripts/compile-tasks.js"
   },
   "dependencies": {
+    "@leaningtech/cheerpx": "^1.4.0",
     "dexie": "^4.0.8",
     "xterm": "^5.3.0",
     "xterm-addon-fit": "^0.8.0",

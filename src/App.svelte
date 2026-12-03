@@ -14,6 +14,7 @@
 
   let currentCourse: Course | null = null;
   let currentTask: Task | null = null;
+  let selectedCourseId = '';
   let vmStatus = 'idle';
   let showReferences = true;
   let showAI = false;
@@ -33,13 +34,17 @@
       
       if (savedCourse) {
         currentCourse = getCourse(savedCourse.value as string) || null;
-        if (currentCourse && savedTask) {
-          currentTask = await loadTask(currentCourse.id, savedTask.value as string);
+        if (currentCourse) {
+          selectedCourseId = currentCourse.id;
+          if (savedTask) {
+            currentTask = await loadTask(currentCourse.id, savedTask.value as string);
+          }
         }
       }
       
       if (!currentCourse) {
         currentCourse = COURSES[0];
+        selectedCourseId = currentCourse.id;
         currentTask = await loadTask(currentCourse.id, currentCourse.tasks[0]);
       }
     } catch (e) {
@@ -63,6 +68,7 @@
 
   async function selectCourse(course: Course) {
     currentCourse = course;
+    selectedCourseId = course.id;
     currentTask = await loadTask(course.id, course.tasks[0]);
     await db.settings.put({ key: 'currentCourse', value: course.id });
     await db.settings.put({ key: 'currentTask', value: currentTask?.id || '' });
@@ -134,8 +140,8 @@
         
         <div class="flex-1 max-w-md mx-4">
           <select 
-            bind:value={currentCourse?.id} 
-            onchange={() => currentCourse && selectCourse(currentCourse)}
+            bind:value={selectedCourseId}
+            onchange={() => { const c = getCourse(selectedCourseId); if (c) selectCourse(c); }}
             class="input w-full text-sm"
           >
             {#each COURSES as course}

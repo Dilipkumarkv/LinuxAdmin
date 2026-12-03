@@ -1,9 +1,1 @@
-import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
-
-export default {
-  preprocess: vitePreprocess(),
-  compilerOptions: {
-    dev: true,
-    runes: true
-  }
-};
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'; export default { preprocess: vitePreprocess(), compilerOptions: { dev: true } }; 

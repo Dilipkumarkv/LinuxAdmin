@@ -1,12 +1,16 @@
 <script lang="ts">
-  import { getLocale, setLocale, getAvailableLocales } from '$lib/i18n';
-  import { onMount } from 'svelte';
+  import { getLocale, setLocale, getAvailableLocales, type Locale, t } from '$lib/i18n';
 
-  let currentLocale = $state(getLocale());
+  let currentLocale: Locale = getLocale();
 
-  function changeLocale(locale: 'en' | 'kn') {
+  function changeLocale(locale: Locale) {
     setLocale(locale);
     currentLocale = locale;
+  }
+
+  function handleChange(e: Event) {
+    const value = (e.target as HTMLSelectElement).value;
+    changeLocale(value as Locale);
   }
 </script>
 
@@ -15,7 +19,7 @@
   <select
     id="lang-select"
     bind:value={currentLocale}
-    onchange={(e) => changeLocale(e.target.value as 'en' | 'kn')}
+    onchange={handleChange}
     class="input text-sm py-1 px-2 min-w-[100px]"
     aria-label="Select language"
   >
