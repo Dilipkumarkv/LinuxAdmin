@@ -26,8 +26,6 @@
   async function init() {
     try {
       loading = true;
-      await initializeVM(256);
-      vmStatus = 'ready';
       
       const savedCourse = await db.settings.get('currentCourse');
       const savedTask = await db.settings.get('currentTask');
@@ -49,15 +47,25 @@
       }
     } catch (e) {
       error = e instanceof Error ? e.message : 'Failed to initialize';
-      vmStatus = 'error';
     } finally {
       loading = false;
+      // Boot the VM in the background so the course content renders
+      // immediately; the terminal shows its own progress.
+      initializeVM()
+        .then(() => {
+          vmStatus = 'ready';
+        })
+        .catch((e) => {
+          vmStatus = 'error';
+          console.error('[App] VM initialization failed:', e);
+        });
     }
   }
 
   async function loadTask(courseId: string, taskId: string): Promise<Task | null> {
     try {
-      const response = await fetch(`/content/tasks/${taskId}.json`);
+      const base = import.meta.env.BASE_URL;
+      const response = await fetch(`${base}content/tasks/${taskId}.json`);
       if (!response.ok) return null;
       const task = await response.json();
       return task;
@@ -109,6 +117,10 @@
   }
 
   onMount(() => {
+    // Keep the terminal usable on laptop-sized screens: the side panels are
+    // optional and can still be reopened from the header.
+    if (window.innerWidth < 1280) showReferences = false;
+    if (window.innerWidth < 1024) showProgress = false;
     init();
   });
 </script>
@@ -134,7 +146,7 @@
     <header class="border-b border-border bg-surface px-4 py-3 sticky top-0 z-10">
       <div class="container flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
-          <a href="/" class="text-xl font-mono font-bold text-accent">>_ LinuxAdmin</a>
+          <a href={import.meta.env.BASE_URL} class="text-xl font-mono font-bold text-accent">>_ LinuxAdmin</a>
           <span class="hidden sm:inline px-2 py-1 text-xs bg-accent-soft text-accent rounded">DTE 25CS41I</span>
         </div>
         

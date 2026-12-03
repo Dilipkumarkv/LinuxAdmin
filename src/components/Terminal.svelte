@@ -18,6 +18,7 @@
   let historyIndex = -1;
   let cwd = '/root';
   let ready = false;
+  let resizeObserver: ResizeObserver | null = null;
 
   async function setupTerminal() {
     if (!terminalContainer) return;
@@ -58,17 +59,13 @@
 
     term.open(terminalContainer);
     fitAddon.fit();
+    term.focus();
+    resizeObserver = new ResizeObserver(() => fitAddon?.fit());
+    resizeObserver.observe(terminalContainer);
 
     term.write('\r\n\x1b[1;32m>_ LinuxAdmin Terminal\x1b[0m\r\n');
     term.write('\x1b[2mType commands to interact with the Linux system.\x1b[0m\r\n\r\n');
     
-    if (task?.initialState?.commands) {
-      for (const cmd of task.initialState.commands) {
-        await executeCommand(cmd);
-      }
-    }
-
-    writePrompt();
     ready = true;
 
     window.addEventListener('resize', handleResize);
@@ -208,19 +205,42 @@
   }
 
   onMount(async () => {
-    if (!isVMReady()) {
-      await initializeVM();
-    }
     await setupTerminal();
+
+    try {
+      if (!isVMReady()) {
+        term?.write('\x1b[2mStarting Linux VM (the first boot downloads the image and can take a moment)...\x1b[0m\r\n');
+        await initializeVM();
+        term?.write('\x1b[1;32mLinux VM ready.\x1b[0m\r\n');
+      }
+
+      if (task?.initialState?.commands) {
+        for (const cmd of task.initialState.commands) {
+          await executeCommand(cmd);
+        }
+      }
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      term?.write(`\x1b[1;31m${message}\x1b[0m\r\n`);
+    }
+
+    writePrompt();
   });
 
   onDestroy(() => {
     window.removeEventListener('resize', handleResize);
+    resizeObserver?.disconnect();
     term?.dispose();
   });
 </script>
 
-<div class="terminal-container flex-1 flex flex-col min-w-0" bind:this={terminalContainer}>
+<div
+  class="terminal-container flex-1 flex flex-col min-w-0"
+  bind:this={terminalContainer}
+  on:keydown={handleKey}
+  role="application"
+  tabindex="0"
+>
   <div class="terminal-header px-3 py-2 border-b border-border bg-surface-2 flex items-center justify-between">
     <span class="text-sm font-mono text-muted">/root</span>
     <div class="flex items-center gap-2">
@@ -232,7 +252,7 @@
 </div>
 
 <style>
-  .terminal-container { height: 100%; }
+  .terminal-container { height: 100%; min-width: 320px; }
   .min-w-0 { min-width: 0; }
   .px-3 { padding-left: 12px; padding-right: 12px; }
   .py-2 { padding-top: 8px; padding-bottom: 8px; }

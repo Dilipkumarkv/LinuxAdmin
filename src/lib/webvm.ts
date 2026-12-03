@@ -1,5 +1,3 @@
-import type { CheerpX } from '@leaningtech/cheerpx';
-
 export interface VMState {
   status: 'idle' | 'initializing' | 'ready' | 'error';
   error?: string;
@@ -12,127 +10,161 @@ export interface CommandResult {
   duration: number;
 }
 
-let cheerpxModule: typeof CheerpX | null = null;
-let cxInstance: any = null;
-let vmReady = false;
+// CheerpX's own CDN-backed disk backend. Unlike GitHub release assets it
+// supports CORS and byte ranges, so it works from GitHub Pages.
+const DISK_IMAGE_URL = 'wss://disks.webvm.io/debian_large_20230522_5044875331.ext2';
+const IDB_DEVICE_NAME = 'linuxadmin-rootfs-v1';
+const DEFAULT_TIMEOUT = 60000;
+
+let cx: any = null;
 let initPromise: Promise<void> | null = null;
+let decoder: TextDecoder | null = null;
+let outputBuffer = '';
+let commandQueue: Promise<unknown> = Promise.resolve();
 
-// Disk image URL - using a minimal Alpine Linux image
-const DISK_IMAGE_URL = 'https://github.com/leaningtech/webvm/releases/download/ext2_image/debian_mini_20230519_5022088024.ext2';
-
-export async function initializeVM(memoryMB = 256): Promise<void> {
-  if (vmReady && cxInstance) return;
+export async function initializeVM(): Promise<void> {
+  if (cx) return;
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
-    try {
-      const CheerpX = await import('@leaningtech/cheerpx');
-      cheerpxModule = CheerpX;
-
-      // Create block device from disk image
-      const blockDevice = await CheerpX.HttpBytesDevice.create(DISK_IMAGE_URL);
-      const blockCache = await CheerpX.IDBDevice.create('linuxadmin-cache');
-      const overlayDevice = await CheerpX.OverlayDevice.create(blockDevice, blockCache);
-      const webDevice = await CheerpX.WebDevice.create('');
-      const dataDevice = await CheerpX.DataDevice.create();
-
-      const mountPoints = [
-        { type: 'ext2', dev: overlayDevice, path: '/' },
-        { type: 'dir', dev: webDevice, path: '/web' },
-        { type: 'dir', dev: dataDevice, path: '/data' },
-        { type: 'devs', path: '/dev' },
-        { type: 'devpts', path: '/dev/pts' },
-        { type: 'proc', path: '/proc' },
-        { type: 'sys', path: '/sys' }
-      ];
-
-      cxInstance = await CheerpX.Linux.create({ mounts: mountPoints, memory: memoryMB * 1024 * 1024 });
-      vmReady = true;
-
-      // Install basic tools
-      await runShellScript('apk update && apk add --no-cache bash coreutils findutils grep sed gawk 2>/dev/null || true');
-      
-      console.log('[WebVM] Initialized successfully with CheerpX');
-    } catch (error) {
-      vmReady = false;
-      const msg = error instanceof Error ? error.message : String(error);
-      console.error('[WebVM] Initialization failed:', msg);
-      throw new Error(`Failed to initialize WebVM: ${msg}`);
+    if (!window.crossOriginIsolated) {
+      throw new Error(
+        'The virtual machine needs cross-origin isolation. Reload the page to finish setup.'
+      );
     }
-  })();
+
+    const CheerpX = await import('@leaningtech/cheerpx');
+
+    // Stream the root filesystem from CheerpX's cloud backend and keep local
+    // changes in IndexedDB so files survive a reload.
+    const cloudDevice = await CheerpX.CloudDevice.create(DISK_IMAGE_URL);
+    const cacheDevice = await CheerpX.IDBDevice.create(IDB_DEVICE_NAME);
+    const overlayDevice = await CheerpX.OverlayDevice.create(cloudDevice, cacheDevice);
+
+    // `proc` and `devs` are required by CheerpX; the type definitions are
+    // stricter than the runtime for these pseudo-filesystem entries.
+    const mounts: any[] = [
+      { type: 'ext2', path: '/', dev: overlayDevice },
+      { type: 'devs', path: '/dev' },
+      { type: 'proc', path: '/proc' }
+    ];
+
+    const instance = await CheerpX.Linux.create({ mounts });
+
+    decoder = new TextDecoder('utf-8');
+    instance.setCustomConsole((buffer: Uint8Array) => {
+      outputBuffer += decoder!.decode(buffer, { stream: true });
+    }, 120, 40);
+
+    cx = instance;
+    console.log('[WebVM] CheerpX ready');
+  })().catch((error) => {
+    initPromise = null;
+    cx = null;
+    const msg = error instanceof Error ? error.message : String(error);
+    console.error('[WebVM] Initialization failed:', msg);
+    throw new Error(`Failed to initialize WebVM: ${msg}`);
+  });
 
   return initPromise;
 }
 
 export function getCX(): any {
-  return cxInstance;
+  return cx;
 }
 
 export function isVMReady(): boolean {
-  return vmReady && cxInstance !== null;
+  return cx !== null;
 }
 
-export async function runCommand(
+async function execute(
   command: string,
-  args: string[] = [],
-  options: { timeout?: number; cwd?: string } = {}
+  args: string[],
+  options: { timeout?: number; cwd?: string }
 ): Promise<CommandResult> {
-  if (!cxInstance || !vmReady) {
+  if (!cx) {
     throw new Error('WebVM not initialized');
   }
 
-  const { timeout = 30000, cwd = '/root' } = options;
+  const { timeout = DEFAULT_TIMEOUT, cwd = '/root' } = options;
   const startTime = Date.now();
 
+  let fileName = command;
+  if (!fileName.startsWith('/')) {
+    fileName = command === 'sh' || command === 'bash' ? '/bin/bash' : `/bin/${command}`;
+  }
+
+  outputBuffer = '';
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
   try {
-    const result = await Promise.race([
-      cxInstance.runCommand({ command, args, cwd }),
-      new Promise<never>((_, reject) => 
-        setTimeout(() => reject(new Error('Command timeout')), timeout)
-      )
-    ]);
+    const runPromise = cx.run(fileName, args, { cwd });
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`Command timed out after ${timeout}ms`)), timeout);
+    });
+
+    const result = await Promise.race([runPromise, timeoutPromise]);
 
     return {
-      exitCode: result.exitCode,
-      stdout: result.stdout ?? '',
-      stderr: result.stderr ?? '',
+      exitCode: typeof result?.status === 'number' ? result.status : 0,
+      stdout: outputBuffer,
+      stderr: '',
       duration: Date.now() - startTime
     };
   } catch (error) {
     return {
       exitCode: -1,
-      stdout: '',
+      stdout: outputBuffer,
       stderr: error instanceof Error ? error.message : String(error),
       duration: Date.now() - startTime
     };
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
-export async function runShellScript(script: string, options: { timeout?: number; cwd?: string } = {}): Promise<CommandResult> {
+/**
+ * Run a command in the VM. Commands are serialised because CheerpX exposes a
+ * single console stream that the output of each process is captured from.
+ */
+export function runCommand(
+  command: string,
+  args: string[] = [],
+  options: { timeout?: number; cwd?: string } = {}
+): Promise<CommandResult> {
+  const result = commandQueue.then(() => execute(command, args, options));
+  commandQueue = result.catch(() => undefined);
+  return result;
+}
+
+export async function runShellScript(
+  script: string,
+  options: { timeout?: number; cwd?: string } = {}
+): Promise<CommandResult> {
   return runCommand('sh', ['-c', script], options);
 }
 
 export async function writeFile(path: string, content: string): Promise<CommandResult> {
-  const escaped = content.replace(/'/g, "'\\''");
-  return runShellScript(`cat > '${path}' << 'EOF'\n${content}\nEOF`);
+  const quotedPath = `'${path.replace(/'/g, `'\\''`)}'`;
+  return runShellScript(`cat > ${quotedPath} << 'LINUXADMIN_EOF'\n${content}\nLINUXADMIN_EOF`);
 }
 
 export async function readFile(path: string): Promise<CommandResult> {
-  return runShellScript(`cat '${path}' 2>/dev/null || echo ''`);
+  return runShellScript(`cat '${path.replace(/'/g, `'\\''`)}' 2>/dev/null`);
 }
 
 export async function fileExists(path: string): Promise<boolean> {
-  const result = await runShellScript(`test -f '${path}' && echo 'EXISTS' || echo 'NOT_FOUND'`);
+  const result = await runShellScript(`test -f '${path.replace(/'/g, `'\\''`)}' && echo 'EXISTS' || echo 'NOT_FOUND'`);
   return result.stdout.includes('EXISTS');
 }
 
 export async function dirExists(path: string): Promise<boolean> {
-  const result = await runShellScript(`test -d '${path}' && echo 'EXISTS' || echo 'NOT_FOUND'`);
+  const result = await runShellScript(`test -d '${path.replace(/'/g, `'\\''`)}' && echo 'EXISTS' || echo 'NOT_FOUND'`);
   return result.stdout.includes('EXISTS');
 }
 
 export function getVMStatus(): VMState {
-  if (!cxInstance) return { status: 'idle' };
-  if (!vmReady) return { status: 'initializing' };
-  return { status: 'ready' };
+  if (cx) return { status: 'ready' };
+  if (initPromise) return { status: 'initializing' };
+  return { status: 'idle' };
 }

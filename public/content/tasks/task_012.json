@@ -1,0 +1,40 @@
+{
+  "id": "task_012",
+  "courseId": "linux-fundamentals",
+  "title": "Identify Kernel and System Info",
+  "difficulty": "EASY",
+  "estimatedMinutes": 5,
+  "description": "Every Linux administrator needs to know the kernel version and system architecture. Let's explore how to identify your system's kernel and basic information.",
+  "instructions": [
+    "Use 'uname -r' to display the kernel release version",
+    "Use 'uname -a' to show all system information",
+    "Use 'lsb_release -a' to display distribution-specific information",
+    "Write the kernel version (from uname -r) to /root/answer.txt"
+  ],
+  "references": [
+    { "title": "uname", "url": "/ref/uname" },
+    { "title": "lsb_release", "url": "/ref/lsb_release" }
+  ],
+  "skills": ["uname", "lsb_release", "kernel version"],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "KERNEL=$(uname -r); test \"$(cat /root/answer.txt 2>/dev/null)\" = \"$KERNEL\" && echo PASS || echo FAIL",
+    "successMessage": "Correct! You've identified the kernel version.",
+    "failureMessage": "Run 'uname -r' and write the output to /root/answer.txt"
+  },
+  "hints": [
+    "Use 'uname -r' to get just the kernel release",
+    "The output looks like: 5.15.0-91-generic",
+    "Write it with: echo \"$(uname -r)\" > /root/answer.txt"
+  ],
+  "aiContext": {
+    "allowedCommands": ["uname", "lsb_release", "echo", "cat"],
+    "blockedCommands": []
+  },
+  "examQuestion": {
+    "marks": 2,
+    "question": "What command displays the Linux kernel version? What does the output '5.15.0-91-generic' represent?",
+    "modelAnswer": "The 'uname -r' command displays the kernel release version. In '5.15.0-91-generic': 5 = major version, 15 = minor version, 0 = patch level, 91 = ABI number, generic = kernel flavor (standard Ubuntu kernel)."
+  }
+}

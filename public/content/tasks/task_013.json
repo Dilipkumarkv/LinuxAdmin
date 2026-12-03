@@ -1,0 +1,43 @@
+{
+  "id": "task_013",
+  "courseId": "linux-fundamentals",
+  "title": "Switch Between Shells",
+  "difficulty": "EASY",
+  "estimatedMinutes": 5,
+  "description": "Linux supports multiple shell interpreters. The default is usually bash, but you can switch to others like zsh. Let's practice switching shells and identifying the current shell.",
+  "instructions": [
+    "Check your current shell with 'echo $SHELL'",
+    "Check the current shell process with 'ps -p $$'",
+    "Switch to zsh by typing 'zsh' (if available)",
+    "Verify you're in zsh with 'echo $SHELL'",
+    "Exit back to bash with 'exit'",
+    "Write 'bash' or 'zsh' to /root/answer.txt indicating which shell you started in"
+  ],
+  "references": [
+    { "title": "Shell", "url": "/ref/shell" },
+    { "title": "ps", "url": "/ref/ps" },
+    { "title": "Environment Variables", "url": "/ref/env" }
+  ],
+  "skills": ["shell switching", "ps", "environment variables"],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "test \"$(cat /root/answer.txt 2>/dev/null)\" = \"bash\" && echo PASS || echo FAIL",
+    "successMessage": "Correct! You started in bash (the default).",
+    "failureMessage": "The default shell is bash. Write 'bash' to /root/answer.txt"
+  },
+  "hints": [
+    "The default shell is shown in $SHELL variable",
+    "Type 'zsh' to switch, 'exit' to return",
+    "Write 'bash' to /root/answer.txt since that's where you started"
+  ],
+  "aiContext": {
+    "allowedCommands": ["echo", "ps", "zsh", "exit", "cat"],
+    "blockedCommands": []
+  },
+  "examQuestion": {
+    "marks": 2,
+    "question": "How do you check which shell you are currently using? What is the default shell in most Linux distributions?",
+    "modelAnswer": "Use 'echo $SHELL' or 'ps -p $$' to check the current shell. The default shell in most Linux distributions is bash (Bourne Again Shell)."
+  }
+}

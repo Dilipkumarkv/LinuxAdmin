@@ -9,6 +9,26 @@
     <link rel="apple-touch-icon" href="icon-192.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <title>LinuxAdmin - Learn Linux in a Real Terminal</title>
+    <script>
+      // CheerpX requires cross-origin isolation. GitHub Pages cannot send
+      // custom headers, so a service worker adds them and we reload once.
+      (function () {
+        if (window.crossOriginIsolated || !('serviceWorker' in navigator)) return;
+        if (sessionStorage.getItem('coi-reload') === '1') return;
+        navigator.serviceWorker
+          .register('coi-serviceworker.js')
+          .then(function () {
+            if (navigator.serviceWorker.controller) return;
+            navigator.serviceWorker.addEventListener('controllerchange', function () {
+              sessionStorage.setItem('coi-reload', '1');
+              window.location.reload();
+            });
+          })
+          .catch(function (error) {
+            console.warn('Cross-origin isolation worker failed to register', error);
+          });
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

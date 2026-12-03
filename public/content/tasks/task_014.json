@@ -1,0 +1,44 @@
+{
+  "id": "task_014",
+  "courseId": "linux-fundamentals",
+  "title": "Manage Kernel Modules",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 10,
+  "description": "Kernel modules are pieces of code that can be loaded and unloaded into the kernel upon demand. They extend the functionality of the kernel without requiring a reboot. Let's practice managing kernel modules.",
+  "instructions": [
+    "List currently loaded modules with 'lsmod'",
+    "Find a specific module (e.g., 'virtio_net') with 'lsmod | grep virtio'",
+    "Get information about a module with 'modinfo virtio_net'",
+    "Load a module with 'modprobe <module_name>' (try a safe one like 'loop')",
+    "Verify it's loaded with 'lsmod | grep loop'",
+    "Unload it with 'modprobe -r loop'",
+    "Write the command to list loaded modules to /root/answer.txt"
+  ],
+  "references": [
+    { "title": "lsmod", "url": "/ref/lsmod" },
+    { "title": "modprobe", "url": "/ref/modprobe" },
+    { "title": "modinfo", "url": "/ref/modinfo" }
+  ],
+  "skills": ["lsmod", "modprobe", "modinfo", "kernel modules"],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "test \"$(cat /root/answer.txt 2>/dev/null)\" = \"lsmod\" && echo PASS || echo FAIL",
+    "successMessage": "Correct! 'lsmod' lists all loaded kernel modules.",
+    "failureMessage": "The command to list loaded modules is 'lsmod'. Write it to /root/answer.txt"
+  },
+  "hints": [
+    "lsmod shows all currently loaded modules",
+    "modinfo gives detailed information about a module",
+    "modprobe loads, modprobe -r unloads modules"
+  ],
+  "aiContext": {
+    "allowedCommands": ["lsmod", "modinfo", "modprobe", "grep", "echo", "cat"],
+    "blockedCommands": []
+  },
+  "examQuestion": {
+    "marks": 5,
+    "question": "Explain the difference between lsmod, modinfo, and modprobe commands. When would you use each?",
+    "modelAnswer": "lsmod — lists currently loaded kernel modules (reads /proc/modules). modinfo — displays detailed information about a module (author, description, license, parameters, dependencies). modprobe — intelligently loads/unloads modules and handles dependencies (use modprobe module_name to load, modprobe -r module_name to unload)."
+  }
+}
