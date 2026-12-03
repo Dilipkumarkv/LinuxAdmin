@@ -1,0 +1,44 @@
+{
+  "id": "task_007",
+  "courseId": "linux-start",
+  "title": "Write and Append to a File",
+  "difficulty": "EASY",
+  "estimatedMinutes": 5,
+  "description": "Learn to write content to files and append without overwriting. This is essential for logging and configuration.",
+  "instructions": [
+    "Create a file /root/notes.txt with the line 'First entry'",
+    "Use 'echo \"First entry\" > /root/notes.txt'",
+    "Append a second line 'Second entry' using '>>'",
+    "Verify the content with 'cat /root/notes.txt'",
+    "Write the total line count to /root/answer.txt"
+  ],
+  "references": [
+    { "title": "echo", "url": "/ref/echo" },
+    { "title": "cat", "url": "/ref/cat" },
+    { "title": "Redirection", "url": "/ref/redirection" },
+    { "title": "wc", "url": "/ref/wc" }
+  ],
+  "skills": ["echo", "cat", "redirection", "wc"],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "LINES=$(cat /root/notes.txt 2>/dev/null | wc -l); test \"$(cat /root/answer.txt 2>/dev/null)\" = \"$LINES\" && echo PASS || echo FAIL",
+    "successMessage": "Great! You've written and appended to a file.",
+    "failureMessage": "Check the line count of /root/notes.txt and write it to answer.txt"
+  },
+  "hints": [
+    "Use '>' to overwrite, '>>' to append",
+    "echo \"First entry\" > /root/notes.txt",
+    "echo \"Second entry\" >> /root/notes.txt",
+    "Count lines: cat /root/notes.txt | wc -l"
+  ],
+  "aiContext": {
+    "allowedCommands": ["echo", "cat", "wc"],
+    "blockedCommands": []
+  },
+  "examQuestion": {
+    "marks": 2,
+    "question": "How do you append text to a file without overwriting existing content?",
+    "modelAnswer": "Use '>>' redirection operator. Example: 'echo \"new line\" >> file.txt' appends 'new line' to file.txt. Using '>' would overwrite the file."
+  }
+}

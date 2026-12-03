@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LinuxAdmin - Teacher Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b0f14; --fg: #e8eaed; --muted: #6b7b8c; --accent: #00d4aa;
+      --surface: #12181f; --surface-2: #1a222c; --border: #2a3542;
+      --success: #00d4aa; --warning: #ffb800; --danger: #ff4d6a;
+      --font: system-ui, sans-serif; --mono: ui-monospace, monospace;
+    }
+    @media (prefers-color-scheme: light) {
+      :root { --bg: #f8fafc; --fg: #0f172a; --muted: #475569; --accent: #00967a; --surface: #fff; --surface-2: #f1f5f9; --border: #e2e8f0; }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font); background: var(--bg); color: var(--fg); line-height: 1.6; padding: 24px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    h1 { margin-bottom: 8px; }
+    .subtitle { color: var(--muted); margin-bottom: 24px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+    .btn { padding: 10px 20px; border-radius: 8px; font-weight: 500; cursor: pointer; border: 1px solid transparent; }
+    .btn-primary { background: var(--accent); color: var(--bg); }
+    .btn-secondary { background: var(--surface-2); color: var(--fg); border-color: var(--border); }
+    .dropzone { border: 2px dashed var(--border); border-radius: 12px; padding: 40px; text-align: center; transition: all 0.2s; }
+    .dropzone:hover, .dropzone.active { border-color: var(--accent); background: var(--accent-soft); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; text-align: center; }
+    .stat-value { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+    .stat-label { color: var(--muted); margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--surface-2); font-weight: 600; position: sticky; top: 0; }
+    tr:hover td { background: var(--surface-2); }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; }
+    .badge-completed { background: var(--accent-soft); color: var(--accent); }
+    .badge-in-progress { background: #6366f122; color: #6366f1; }
+    .badge-failed { background: #ff4d6a22; color: var(--danger); }
+    .badge-not-started { background: var(--border); color: var(--muted); }
+    .progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); transition: width 0.3s; }
+    .filters { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .filter-select { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); }
+    .hidden { display: none !important; }
+    .toolbar { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📊 LinuxAdmin Teacher Dashboard</h1>
+    <p class="subtitle">Drag & drop student progress JSON files to analyze class performance</p>
+
+    <div class="card">
+      <div class="toolbar">
+        <div class="dropzone" id="dropzone">
+          <svg class="w-12 h-12 mx-auto text-muted mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+          <p class="text-lg">Drop student progress JSON files here</p>
+          <p class="text-muted text-sm mt-2">Or click to browse</p>
+          <input type="file" id="file-input" accept=".json" multiple class="hidden" />
+        </div>
+        <button class="btn btn-secondary" id="export-csv" disabled>Export CSV</button>
+        <button class="btn btn-secondary" id="clear-data">Clear All</button>
+      </div>
+    </div>
+
+    <div class="stats" id="stats" style="display: none;">
+      <div class="stat"><div class="stat-value" id="stat-students">0</div><div class="stat-label">Students</div></div>
+      <div class="stat"><div class="stat-value" id="stat-tasks">0</div><div class="stat-label">Total Tasks</div></div>
+      <div class="stat"><div class="stat-value" id="stat-completed">0</div><div class="stat-label">Completed</div></div>
+      <div class="stat"><div class="stat-value" id="stat-avg">0%</div><div class="stat-label">Avg Completion</div></div>
+    </div>
+
+    <div class="card">
+      <div class="filters">
+        <select class="filter-select" id="filter-course"><option value="">All Courses</option></select>
+        <select class="filter-select" id="filter-status"><option value="">All Statuses</option><option value="completed">Completed</option><option value="in-progress">In Progress</option><option value="failed">Failed</option><option value="not-started">Not Started</option></select>
+        <input type="text" class="filter-select" id="filter-student" placeholder="Filter by student..." style="flex: 1; max-width: 200px;" />
+      </div>
+      <div style="overflow-x: auto;">
+        <table id="progress-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Course</th>
+              <th>Task</th>
+              <th>Status</th>
+              <th>Attempts</th>
+              <th>Time Spent</th>
+              <th>Started</th>
+              <th>Completed</th>
+            </tr>
+          </thead>
+          <tbody id="progress-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="course-summary" style="display: none;">
+      <h3>Course Summary</h3>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead><tr><th>Course</th><th>Students</th><th>Avg Completion</th><th>Most Stuck Task</th></tr></thead>
+          <tbody id="course-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('file-input');
+    const progressBody = document.getElementById('progress-body');
+    const courseBody = document.getElementById('course-body');
+    const statsDiv = document.getElementById('stats');
+    const courseSummary = document.getElementById('course-summary');
+    const exportBtn = document.getElementById('export-csv');
+    const clearBtn = document.getElementById('clear-data');
+    const filterCourse = document.getElementById('filter-course');
+    const filterStatus = document.getElementById('filter-status');
+    const filterStudent = document.getElementById('filter-student');
+
+    let allRecords = [];
+    let students = new Set();
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('active'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('active'));
+    dropzone.addEventListener('drop', (e) => { e.preventDefault(); dropzone.classList.remove('active'); handleFiles(e.dataTransfer.files); });
+    fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+    function handleFiles(files) {
+      Array.from(files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = JSON.parse(e.target.result);
+            if (data.progress) {
+              const studentName = file.name.replace('.json', '');
+              data.progress.forEach(p => {
+                allRecords.push({ ...p, student: studentName });
+                students.add(studentName);
+              });
+              render();
+            }
+          } catch (err) {
+            alert('Invalid JSON: ' + err.message);
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    function render() {
+      if (allRecords.length === 0) return;
+      statsDiv.style.display = 'grid';
+      courseSummary.style.display = 'block';
+      exportBtn.disabled = false;
+
+      const filtered = applyFilters();
+      renderTable(filtered);
+      renderStats(filtered);
+      renderCourseSummary();
+      updateFilters();
+    }
+
+    function applyFilters() {
+      return allRecords.filter(r => {
+        if (filterCourse.value && r.courseId !== filterCourse.value) return false;
+        if (filterStatus.value && r.status !== filterStatus.value) return false;
+        if (filterStudent.value && !r.student.toLowerCase().includes(filterStudent.value.toLowerCase())) return false;
+        return true;
+      });
+    }
+
+    function renderTable(records) {
+      progressBody.innerHTML = records.map(r => `
+        <tr>
+          <td><code>${escapeHtml(r.student)}</code></td>
+          <td>${escapeHtml(r.courseId)}</td>
+          <td><code>${escapeHtml(r.taskId)}</code></td>
+          <td><span class="badge badge-${r.status}">${r.status}</span></td>
+          <td>${r.attempts}</td>
+          <td>${formatTime(r.timeSpent)}</td>
+          <td>${formatDate(r.startedAt)}</td>
+          <td>${r.completedAt ? formatDate(r.completedAt) : '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderStats(records) {
+      const completed = records.filter(r => r.status === 'completed').length;
+      const avg = records.length ? Math.round((completed / records.length) * 100) : 0;
+      document.getElementById('stat-students').textContent = students.size;
+      document.getElementById('stat-tasks').textContent = records.length;
+      document.getElementById('stat-completed').textContent = completed;
+      document.getElementById('stat-avg').textContent = avg + '%';
+    }
+
+    function renderCourseSummary() {
+      const courses = {};
+      allRecords.forEach(r => {
+        if (!courses[r.courseId]) courses[r.courseId] = { students: new Set(), tasks: new Map(), completed: 0, total: 0 };
+        courses[r.courseId].students.add(r.student);
+        courses[r.courseId].total++;
+        if (r.status === 'completed') courses[r.courseId].completed++;
+        const taskKey = r.taskId;
+        if (!courses[r.courseId].tasks.has(taskKey)) courses[r.courseId].tasks.set(taskKey, { stuck: 0 });
+        if (r.status === 'failed' || r.status === 'in-progress') courses[r.courseId].tasks.get(taskKey).stuck++;
+      });
+
+      courseBody.innerHTML = Object.entries(courses).map(([course, data]) => {
+        const avg = data.total ? Math.round((data.completed / data.total) * 100) : 0;
+        let stuckTask = '-';
+        let maxStuck = 0;
+        data.tasks.forEach((v, k) => { if (v.stuck > maxStuck) { maxStuck = v.stuck; stuckTask = k; } });
+        return `<tr><td>${escapeHtml(course)}</td><td>${data.students.size}</td><td>${avg}%</td><td><code>${escapeHtml(stuckTask)}</code> (${maxStuck})</td></tr>`;
+      }).join('');
+    }
+
+    function updateFilters() {
+      const courseOpts = [...new Set(allRecords.map(r => r.courseId))].map(c => `<option value="${c}">${c}</option>`).join('');
+      filterCourse.innerHTML = '<option value="">All Courses</option>' + courseOpts;
+    }
+
+    function formatTime(sec) {
+      if (!sec) return '-';
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return m > 0 ? `${m}m ${s}s` : `${s}s`;
+    }
+
+    function formatDate(ts) {
+      if (!ts) return '-';
+      return new Date(ts).toLocaleString();
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'&quot',"'":'&#39'}[c]));
+    }
+
+    exportBtn.addEventListener('click', () => {
+      const filtered = applyFilters();
+      const headers = ['Student','Course','Task','Status','Attempts','Time Spent','Started','Completed'];
+      const rows = filtered.map(r => [r.student, r.courseId, r.taskId, r.status, r.attempts, formatTime(r.timeSpent), formatDate(r.startedAt), r.completedAt ? formatDate(r.completedAt) : '']);
+      const csv = [headers.join(','), ...rows.map(r => r.map(c => `"${c}"`).join(','))].join('\n');
+      downloadBlob(csv, 'text/csv', `linuxadmin-report-${Date.now()}.csv`);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      if (confirm('Clear all loaded data?')) {
+        allRecords = [];
+        students.clear();
+        progressBody.innerHTML = '';
+        courseBody.innerHTML = '';
+        statsDiv.style.display = 'none';
+        courseSummary.style.display = 'none';
+        exportBtn.disabled = true;
+        filterCourse.innerHTML = '<option value="">All Courses</option>';
+      }
+    });
+
+    function downloadBlob(content, type, filename) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    [filterCourse, filterStatus, filterStudent].forEach(el => el.addEventListener('change', render));
+    filterStudent.addEventListener('input', render);
+  </script>
+</body>
+</html>
