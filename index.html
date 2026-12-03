@@ -18,8 +18,11 @@
         navigator.serviceWorker
           .register('coi-serviceworker.js')
           .then(function () {
-            if (navigator.serviceWorker.controller) return;
+            // The worker only takes effect once it controls this page, so
+            // reload as soon as it does (the current page may be served by an
+            // older worker that cannot add the isolation headers).
             navigator.serviceWorker.addEventListener('controllerchange', function () {
+              if (window.crossOriginIsolated) return;
               sessionStorage.setItem('coi-reload', '1');
               window.location.reload();
             });
