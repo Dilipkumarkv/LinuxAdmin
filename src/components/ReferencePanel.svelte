@@ -40,7 +40,7 @@
   $: if (openRef) loadReference(openRef);
 </script>
 
-<div class="reference-panel w-96 border-l border-border bg-surface flex flex-col">
+<div class="reference-panel animate-fadeIn w-96 border-l border-border bg-surface flex flex-col">
   <div class="p-3 border-b border-border flex items-center justify-between gap-2">
     <h3 class="font-medium truncate">{activeRef ? activeRef.title : t('reference.title')}</h3>
     <div class="flex items-center gap-1">
@@ -85,7 +85,11 @@
 </div>
 
 <style>
-  .reference-panel { height: 100%; max-height: 100%; }
+  .reference-panel {
+    height: 100%;
+    max-height: 100%;
+    box-shadow: var(--shadow-soft);
+  }
   .w-96 { width: 384px; }
   .border-l { border-left: 1px solid var(--border); }
   .bg-surface { background: var(--surface); }
@@ -125,7 +129,11 @@
   .prose :global(th), .prose :global(td) { padding: 6px; border: 1px solid var(--border); text-align: left; }
   .prose :global(th) { background: var(--surface-2); font-weight: 600; }
   .prose :global(ul), .prose :global(ol) { margin-left: 18px; margin-bottom: 12px; }
-  .prose :global(a) { color: var(--accent); }
+  .prose :global(a) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
   @media (max-width: 1400px) {
     /* Below this width three columns squeeze the terminal, so the reference
        panel becomes a drawer over the workspace instead of taking a column. */
@@ -137,7 +145,9 @@
       width: min(384px, 92vw);
       height: 100vh;
       z-index: 40;
-      box-shadow: -12px 0 32px rgba(0, 0, 0, 0.35);
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(14px);
+      box-shadow: -12px 0 32px rgba(0, 0, 0, 0.45), -1px 0 0 var(--accent-soft);
     }
   }
 </style>

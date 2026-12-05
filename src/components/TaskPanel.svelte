@@ -113,7 +113,7 @@
   {#if task}
     <div class="mb-4">
       <div class="flex items-center justify-between gap-2 mb-2">
-        <h2 class="text-lg font-semibold">{task.title}</h2>
+        <h2 class="task-title text-lg font-semibold">{task.title}</h2>
         <span class="badge {getDifficultyClass(task.difficulty)}">{t('difficulty.' + task.difficulty.toLowerCase())}</span>
       </div>
       <p class="text-muted text-sm">{task.description}</p>
@@ -130,7 +130,7 @@
     </div>
 
     {#if task.labType === 'design'}
-      <div class="mb-4 p-3 rounded border border-accent/30 bg-accent/10">
+      <div class="note-card mb-4 p-3 rounded">
         <p class="text-xs text-accent font-medium mb-1">{t('task.lab.design')}</p>
         <p class="text-sm">{task.labNote || t('task.design_notice')}</p>
       </div>
@@ -159,7 +159,7 @@
       </div>
     </div>
 
-    <div class="mb-4 p-3 rounded border border-border bg-surface-2">
+    <div class="check-card mb-4 p-3 rounded">
       <div class="flex items-center justify-between mb-2">
         <h3 class="text-sm font-medium">{t('task.check')}</h3>
         <span class="text-xs text-muted">{getStatusText(progress?.status || '')}</span>
@@ -171,6 +171,7 @@
         class:animate-fail={status === 'fail'}
         on:click={handleCheck}
         disabled={status === 'checking'}
+        title="Run check (Ctrl+Enter)"
       >
         {#if status === 'checking'}
           <svg class="animate-spin w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg>
@@ -214,7 +215,7 @@
     {/if}
 
     {#if task.examQuestion}
-      <div class="p-3 rounded border border-accent/30 bg-accent/10">
+      <div class="note-card p-3 rounded">
         <p class="text-xs text-accent font-medium mb-1">📝 {t('task.exam_question')} ({task.examQuestion.marks} {t('task.marks')})</p>
         <p class="text-sm">{task.examQuestion.question}</p>
         <details class="mt-2">
@@ -261,9 +262,7 @@
   .border { border: 1px solid var(--border); }
   .bg-surface-2 { background: var(--surface-2); }
   .bg-warning\/10 { background: #ffb8001a; }
-  .bg-accent\/10 { background: #00d4aa1a; }
   .border-warning\/30 { border-color: #ffb8004d; }
-  .border-accent\/30 { border-color: #00d4aa4d; }
   .shrink-0 { flex-shrink: 0; }
   .space-y-2 > * + * { margin-top: 8px; }
   .w-full { width: 100%; }
@@ -275,6 +274,30 @@
   .animate-spin { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .markdown-inline :global(p) { display: inline; margin: 0; }
+  .task-title {
+    position: relative;
+    padding-bottom: 6px;
+  }
+  .task-title::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 56px;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    box-shadow: 0 0 12px var(--accent-soft);
+  }
+  .note-card {
+    border: 1px solid var(--accent-soft);
+    background: linear-gradient(180deg, var(--accent-soft), transparent 140%);
+  }
+  .check-card {
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    box-shadow: var(--shadow-soft);
+  }
   .markdown-inline :global(code) { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-family: var(--mono); }
   .markdown-inline :global(strong) { font-weight: 600; }
 </style>

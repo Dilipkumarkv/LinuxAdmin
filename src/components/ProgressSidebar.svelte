@@ -205,7 +205,26 @@
   .h-2 { height: 8px; }
   .bg-surface-2 { background: var(--surface-2); }
   .rounded-full { border-radius: 9999px; }
-  .bg-accent { background: var(--accent); }
+  .bg-accent {
+    background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--fg)));
+    box-shadow: 0 0 14px var(--accent-soft);
+  }
+  .course-item > button {
+    border: 1px solid transparent;
+  }
+  .course-item > button.bg-accent-soft {
+    border-color: var(--accent-soft);
+    box-shadow: 0 0 0 1px var(--accent-soft), 0 10px 26px var(--accent-soft);
+  }
+  .pl-8 button {
+    border-left: 2px solid transparent;
+  }
+  .pl-8 button:hover {
+    transform: translateX(2px);
+  }
+  .pl-8 button.bg-accent-soft {
+    border-left-color: var(--accent);
+  }
   .bg-accent-soft { background: var(--accent-soft); }
   .border { border: 1px solid var(--border); }
   .border-t { border-top: 1px solid var(--border); }

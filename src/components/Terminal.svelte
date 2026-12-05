@@ -13,6 +13,7 @@
     writeFile
   } from '$lib/webvm';
   import { t } from '$lib/i18n';
+  import { ACCENT_COLORS, uiSettings } from '$lib/ui';
   import { getCourse, type Task } from '$lib/courses';
 
   export let task: Task | null = null;
@@ -57,10 +58,42 @@
     'uname', 'uniq', 'useradd', 'userdel', 'usermod', 'wc', 'whoami', 'yes'
   ];
 
+  function hexToRgb(hex: string): { r: number; g: number; b: number } {
+    const value = hex.replace('#', '');
+    return {
+      r: parseInt(value.slice(0, 2), 16),
+      g: parseInt(value.slice(2, 4), 16),
+      b: parseInt(value.slice(4, 6), 16)
+    };
+  }
+
+  function accentHex(): string {
+    return ACCENT_COLORS[$uiSettings.accent] || ACCENT_COLORS.green;
+  }
+
+  function accentAnsi(): string {
+    const { r, g, b } = hexToRgb(accentHex());
+    return `\x1b[38;2;${r};${g};${b}m`;
+  }
+
   function promptText(): string {
     if (continuing) return '\x1b[2m>\x1b[0m ';
-    return `\x1b[1;32m${cwd}\x1b[0m \x1b[1;36m$\x1b[0m `;
+    return `${accentAnsi()}${cwd}\x1b[0m ${accentAnsi()}$\x1b[0m `;
   }
+
+  function applyTerminalTheme() {
+    if (!term) return;
+    const hex = accentHex();
+    (term.options as any).theme = {
+      ...(term.options.theme as any),
+      cursor: hex,
+      selectionBackground: `${hex}44`,
+      green: hex,
+      brightGreen: hex
+    };
+  }
+
+  $: if (term) applyTerminalTheme();
 
   /** Visible width of the current prompt, ignoring colour escape codes. */
   function promptWidth(): number {
@@ -583,7 +616,7 @@ exit $__lx_status`;
     typeahead = '';
     typeaheadSubmit = false;
     term.reset();
-    term.write('\x1b[1;32m>_ LinuxAdmin Terminal\x1b[0m\r\n');
+    term.write(`${accentAnsi()}>_ LinuxAdmin Terminal\x1b[0m\r\n`);
     const week = getCourse(nextTask.courseId)?.week;
     term.write(
       `\x1b[2m${week ? `Week ${week} · ` : ''}${nextTask.title}\x1b[0m\r\n\r\n`
@@ -644,11 +677,11 @@ exit $__lx_status`;
       theme: {
         background: '#0b0f14',
         foreground: '#e8eaed',
-        cursor: '#00d4aa',
-        selectionBackground: '#00d4aa44',
+        cursor: accentHex(),
+        selectionBackground: `${accentHex()}44`,
         black: '#1a1a2e',
         red: '#ff4d6a',
-        green: '#00d4aa',
+        green: accentHex(),
         yellow: '#ffb800',
         blue: '#6366f1',
         magenta: '#c084fc',
@@ -656,7 +689,7 @@ exit $__lx_status`;
         white: '#e8eaed',
         brightBlack: '#4a4a6a',
         brightRed: '#ff6b85',
-        brightGreen: '#22e8bb',
+        brightGreen: accentHex(),
         brightYellow: '#ffcc33',
         brightBlue: '#818cf8',
         brightMagenta: '#d8b4fe',
@@ -684,7 +717,7 @@ exit $__lx_status`;
     resizeObserver.observe(terminalHost);
     window.addEventListener('resize', handleResize);
 
-    term.write('\r\n\x1b[1;32m>_ LinuxAdmin Terminal\x1b[0m\r\n');
+    term.write(`\r\n${accentAnsi()}>_ LinuxAdmin Terminal\x1b[0m\r\n`);
     term.write('\x1b[2mCheerpX Debian in your browser. Type a command and press Enter.\x1b[0m\r\n\r\n');
   }
 

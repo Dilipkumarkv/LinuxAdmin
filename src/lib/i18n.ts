@@ -11,6 +11,7 @@ export const translations: Record<Locale, Record<string, string>> = {
     'app.subtitle': 'DTE 25CS41I',
     'app.loading': 'Initializing Linux terminal...',
     'app.downloading': 'Preparing the Debian VM (the first boot downloads the filesystem)',
+    'app.tip': 'Tip: Up/Down for history · Ctrl+L clears · Ctrl+Enter runs the check',
     'app.error.title': 'Initialization Error',
     'app.error.retry': 'Retry',
     'app.empty_task': 'This task could not be loaded. Choose another task.',

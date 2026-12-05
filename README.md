@@ -19,7 +19,7 @@ The site is a static Svelte app deployed to GitHub Pages. There is no backend, n
 - **English-only interface.** Technical terms stay in English.
 - **A strict Content-Security-Policy** and cross-origin isolation headers added by the service worker.
 - **Markdown sanitisation** with DOMPurify before anything is rendered as HTML.
-- **Polished dark UI** with selectable accent colors, progress rings, XP/streak chips, and optional pass/fail effects (animations, sound, and confetti are off by default and respect reduced-motion).
+- **Polished dark UI** with an animated aurora backdrop, selectable accent colors that also recolor the terminal prompt, glass header, blinking logo caret, progress rings, XP/streak chips, and optional pass/fail effects (animations, sound, and confetti are off by default and respect reduced-motion). `Ctrl+Enter` runs the current lab check.
 
 ### Not included
 
@@ -42,7 +42,7 @@ The previous documentation claimed several features that were not implemented. T
 3. Read the lab type badge:
    - **Terminal lab** - run the commands in the terminal.
    - **Design lab** - write the requested plan/configuration to the file named in the instructions.
-4. Click **Check Solution**. The check runs inside the VM.
+4. Click **Check Solution** (or press `Ctrl+Enter`). The check runs inside the VM.
 5. Use the download/upload buttons in the header to export or restore progress.
 
 The first VM boot downloads the Debian root filesystem and can take a while. Keep the tab open until the terminal reports that the VM is ready.

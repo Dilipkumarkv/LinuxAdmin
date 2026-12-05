@@ -131,7 +131,7 @@ Then verify manually at `http://localhost:4173/LinuxAdmin/`:
 - a design lab's check passes after writing the requested file,
 - a reference opens and renders, including from a clickable reference chip,
 - export/import works,
-- Settings persists accent/effect choices, and a passed check updates the XP/streak chips and progress rings,
+- Settings persists accent/effect choices, the selected accent also recolors the xterm prompt/cursor, `Ctrl+Enter` runs the check, and a passed check updates the XP/streak chips and progress rings,
 - **Reset VM** removes files created in the VM but keeps lab progress.
 
 `npm run preview` sends COOP/COEP itself, so it bypasses `coi-serviceworker.js` and its CSP. To exercise the deployed path, serve `dist/` under `/LinuxAdmin/` without those headers or test the GitHub Pages site, then check that `window.crossOriginIsolated` becomes `true` after the one-time reload and that the browser console shows no CSP violations.

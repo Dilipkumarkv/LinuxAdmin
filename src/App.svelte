@@ -177,6 +177,13 @@
 
   onMount(() => {
     const unsubscribe = uiSettings.subscribe(applyUiSettings);
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        const button = document.querySelector<HTMLButtonElement>('.task-panel .btn-primary');
+        if (button && !button.disabled) button.click();
+      }
+    };
+    window.addEventListener('keydown', onKey);
     void loadUiSettings();
     // Keep the terminal usable on laptop-sized screens: side panels are
     // optional and can still be reopened from the header. Below 1400px the
@@ -184,7 +191,10 @@
     if (window.innerWidth < 1400) showReferences = false;
     if (window.innerWidth < 1024) showProgress = false;
     void init();
-    return unsubscribe;
+    return () => {
+      unsubscribe();
+      window.removeEventListener('keydown', onKey);
+    };
   });
 </script>
 
@@ -196,6 +206,7 @@
         <div class="animate-spin w-12 h-12 border-4 border-border border-t-accent rounded-full mx-auto mb-4"></div>
         <p>{t('app.loading')}</p>
         <p class="text-sm text-muted mt-2">{vmStatus === 'initializing' ? t('app.downloading') : vmStatus}</p>
+        <p class="text-xs text-muted mt-3">{t('app.tip')}</p>
       </div>
     </div>
   {:else if error}
@@ -216,7 +227,7 @@
             {t('stats.level', { level: String(stats.level) })} · {t('stats.xp', { xp: String(stats.xp) })}
           </span>
           {#if stats.streak > 0}
-            <span class="chip stat-chip" title={t('stats.streak', { streak: String(stats.streak) })}>🔥 {stats.streak}</span>
+            <span class="chip stat-chip streak" title={t('stats.streak', { streak: String(stats.streak) })}>🔥 {stats.streak}</span>
           {/if}
         </div>
 
@@ -275,9 +286,11 @@
               currentTask && handleCommand(currentTask.id, cmd, out, code, cwd)}
           />
 
-          <div class="task-panel-column flex flex-col border-l border-border bg-surface overflow-hidden">
-            <TaskPanel task={currentTask} onComplete={handleTaskComplete} onOpenReference={handleOpenReference} />
-          </div>
+          {#key currentTask?.id}
+            <div class="task-panel-column animate-fadeIn flex flex-col border-l border-border bg-surface overflow-hidden">
+              <TaskPanel task={currentTask} onComplete={handleTaskComplete} onOpenReference={handleOpenReference} />
+            </div>
+          {/key}
         </div>
 
         <div class="border-t border-border bg-surface-2">
@@ -395,11 +408,35 @@
   .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
   .animate-spin { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  header {
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    backdrop-filter: blur(14px);
+  }
   .logo {
-    text-shadow: 0 0 18px var(--accent-soft);
+    background: linear-gradient(90deg, var(--accent), var(--fg) 130%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 22px var(--accent-soft);
     letter-spacing: -0.02em;
   }
+  .logo::after {
+    content: '▍';
+    color: var(--accent);
+    -webkit-text-fill-color: var(--accent);
+    margin-left: 2px;
+    animation: blink 1.1s steps(1) infinite;
+  }
   .stat-chip { font-variant-numeric: tabular-nums; }
+  .streak { animation: streakPulse 1.4s ease-in-out infinite; }
+  @keyframes blink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+  @keyframes streakPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
   @media (max-width: 1100px) {
     .stat-chip { display: none; }
   }
