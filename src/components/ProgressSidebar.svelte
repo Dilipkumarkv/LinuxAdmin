@@ -68,6 +68,27 @@
     return { total, completed, percent: total > 0 ? Math.round((completed / total) * 100) : 0 };
   }
 
+  function coursePercent(
+    progressMap: Map<string, { completed: number; total: number }>,
+    courseId: string
+  ): number {
+    const progress = getProgress(progressMap, courseId);
+    return progress.total > 0 ? progress.completed / progress.total : 0;
+  }
+
+  const RING_CIRCUMFERENCE = 2 * Math.PI * 11;
+
+  function ringOffset(ratio: number): number {
+    return RING_CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, ratio)));
+  }
+
+  function statusClass(status: string | undefined): string {
+    if (status === 'completed') return 'status-ok';
+    if (status === 'failed') return 'status-err';
+    if (status === 'in-progress') return 'status-warn';
+    return 'status-idle';
+  }
+
   function toggleCourse(courseId: string) {
     expandedCourse = expandedCourse === courseId ? null : courseId;
   }
@@ -106,7 +127,23 @@
               <span class="truncate font-medium">{course.title}</span>
             </div>
             <div class="flex items-center gap-2">
-              <span class="text-xs text-muted">{getProgress(courseProgress, course.id).completed}/{course.tasks.length}</span>
+              <svg
+                class="progress-ring"
+                viewBox="0 0 26 26"
+                aria-hidden="true"
+                aria-label={`Week ${course.week} progress`}
+              >
+                <circle class="track" cx="13" cy="13" r="11"></circle>
+                <circle
+                  class="value"
+                  cx="13"
+                  cy="13"
+                  r="11"
+                  stroke-dasharray={RING_CIRCUMFERENCE}
+                  stroke-dashoffset={ringOffset(coursePercent(courseProgress, course.id))}
+                ></circle>
+              </svg>
+              <span class="text-xs text-muted tabular-nums">{getProgress(courseProgress, course.id).completed}/{course.tasks.length}</span>
               <svg class="w-4 h-4 text-muted transition-transform" class:rotate-180={expandedCourse === course.id}>
                 <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6"/>
               </svg>
@@ -124,7 +161,7 @@
                   on:click={() => onTaskSelect(taskId)}
                 >
                   <span class="truncate flex-1">Lab {index + 1}</span>
-                  <span class="text-xs ml-2">
+                  <span class="text-xs ml-2 {statusClass(taskStatus.get(taskId))}">
                     {#if taskStatus.get(taskId) === 'completed'}✓
                     {:else if taskStatus.get(taskId) === 'failed'}✗
                     {:else if taskStatus.get(taskId) === 'in-progress'}⟳
@@ -191,6 +228,11 @@
   .w-4 { width: 16px; }
   .h-4 { height: 16px; }
   .rotate-180 { transform: rotate(180deg); }
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+  .status-ok { color: var(--success); }
+  .status-err { color: var(--danger); }
+  .status-warn { color: var(--warning); }
+  .status-idle { color: var(--muted); }
   .animate-fadeIn { animation: fadeIn 0.2s ease; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
   .space-y-1 > * + * { margin-top: 4px; }

@@ -19,6 +19,7 @@ The site is a static Svelte app deployed to GitHub Pages. There is no backend, n
 - **English-only interface.** Technical terms stay in English.
 - **A strict Content-Security-Policy** and cross-origin isolation headers added by the service worker.
 - **Markdown sanitisation** with DOMPurify before anything is rendered as HTML.
+- **Polished dark UI** with selectable accent colors, progress rings, XP/streak chips, and optional pass/fail effects (animations, sound, and confetti are off by default and respect reduced-motion).
 
 ### Not included
 
@@ -237,14 +238,18 @@ LinuxAdmin/
 │   │   ├── Terminal.svelte          # xterm.js + CheerpX line editor
 │   │   ├── TaskPanel.svelte         # instructions, checks, hints, exam question
 │   │   ├── ReferencePanel.svelte    # bundled Markdown references
-│   │   └── ProgressSidebar.svelte   # week/lab navigation and completion state
+│   │   ├── ProgressSidebar.svelte   # week/lab navigation, rings, completion state
+│   │   └── SettingsModal.svelte     # accent, effects, reset controls
 │   └── lib/
 │       ├── checker.ts               # VM-side check runner
 │       ├── content.ts               # build-time task/reference imports
 │       ├── courses.ts               # 13-week course map and types
 │       ├── db.ts                    # Dexie progress/history/settings
+│       ├── fx.ts                    # optional confetti/sound effects
+│       ├── gamify.ts                # local XP, level, and streak derivation
 │       ├── i18n.ts                  # English strings
 │       ├── markdown.ts              # marked + DOMPurify rendering
+│       ├── ui.ts                    # persisted UI settings store
 │       └── webvm.ts                 # CheerpX lifecycle and command execution
 ├── index.html
 ├── package.json

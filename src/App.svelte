@@ -4,12 +4,15 @@
   import TaskPanel from '$components/TaskPanel.svelte';
   import ReferencePanel from '$components/ReferencePanel.svelte';
   import ProgressSidebar from '$components/ProgressSidebar.svelte';
+  import SettingsModal from '$components/SettingsModal.svelte';
   import { COURSES, getCourse } from '$lib/courses';
   import { getTask } from '$lib/content';
   import { initializeVM } from '$lib/webvm';
   import { db, exportAllData, importAllData, recordTerminalHistory } from '$lib/db';
   import { t } from '$lib/i18n';
-  import type { Course, Task } from '$lib/courses';
+  import { applyUiSettings, loadUiSettings, uiSettings } from '$lib/ui';
+  import { loadGamifyStats, type GamifyStats } from '$lib/gamify';
+  import type { Course, Reference, Task } from '$lib/courses';
 
   let currentCourse: Course | null = null;
   let currentTask: Task | null = null;
@@ -17,10 +20,22 @@
   let vmStatus = 'idle';
   let showReferences = true;
   let showProgress = true;
+  let showSettings = false;
+  let openReference: Reference | null = null;
   let loading = true;
   let error: string | null = null;
   let importInput: HTMLInputElement | null = null;
   let progressVersion = 0;
+  let stats: GamifyStats = {
+    xp: 0,
+    level: 1,
+    levelName: 'Shell Cadet',
+    nextLevelXp: 100,
+    streak: 0,
+    completed: 0,
+    total: 52,
+    percent: 0
+  };
 
   function firstTask(course: Course): Task | null {
     return course.tasks.length > 0 ? getTask(course.tasks[0]) : null;
@@ -57,6 +72,7 @@
       error = e instanceof Error ? e.message : 'Failed to initialize';
     } finally {
       loading = false;
+      void refreshStats();
       if (window.crossOriginIsolated) {
         initializeVM()
           .then(() => {
@@ -74,7 +90,12 @@
     }
   }
 
+  async function refreshStats() {
+    stats = await loadGamifyStats();
+  }
+
   async function selectCourse(course: Course) {
+    openReference = null;
     currentCourse = course;
     selectedCourseId = course.id;
     currentTask = firstTask(course);
@@ -86,6 +107,7 @@
     const task = getTask(taskId);
     if (!task) return;
 
+    openReference = null;
     // A task can be chosen from another week's expanded sidebar entry, so the
     // selected course has to follow the task rather than drift out of sync.
     const course = getCourse(task.courseId);
@@ -99,10 +121,16 @@
     await db.settings.put({ key: 'currentTask', value: taskId });
   }
 
+  function handleOpenReference(ref: Reference) {
+    openReference = ref;
+    showReferences = true;
+  }
+
   function handleTaskComplete(_taskId: string) {
     // Keep the student on the task they just finished so they can read the
     // result and keep the terminal output on screen. The sidebar refreshes.
     progressVersion += 1;
+    void refreshStats();
   }
 
   async function handleCommand(
@@ -148,19 +176,23 @@
   }
 
   onMount(() => {
+    const unsubscribe = uiSettings.subscribe(applyUiSettings);
+    void loadUiSettings();
     // Keep the terminal usable on laptop-sized screens: side panels are
     // optional and can still be reopened from the header. Below 1400px the
     // reference panel opens as a drawer rather than a permanent third column.
     if (window.innerWidth < 1400) showReferences = false;
     if (window.innerWidth < 1024) showProgress = false;
     void init();
+    return unsubscribe;
   });
 </script>
 
 <div class="app h-screen flex flex-col">
   {#if loading}
-    <div class="flex-1 flex items-center justify-center">
-      <div class="text-center">
+    <div class="flex-1 flex items-center justify-center p-8">
+      <div class="card p-8 text-center max-w-md w-full">
+        <div class="logo text-2xl font-mono font-bold text-accent mb-4">&gt;_ LinuxAdmin</div>
         <div class="animate-spin w-12 h-12 border-4 border-border border-t-accent rounded-full mx-auto mb-4"></div>
         <p>{t('app.loading')}</p>
         <p class="text-sm text-muted mt-2">{vmStatus === 'initializing' ? t('app.downloading') : vmStatus}</p>
@@ -178,8 +210,14 @@
     <header class="border-b border-border bg-surface px-4 py-3 sticky top-0 z-10">
       <div class="container flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
-          <a href={import.meta.env.BASE_URL} class="text-xl font-mono font-bold text-accent">>_ LinuxAdmin</a>
-          <span class="hidden sm:inline px-2 py-1 text-xs bg-accent-soft text-accent rounded">DTE 25CS41I</span>
+          <a href={import.meta.env.BASE_URL} class="logo text-xl font-mono font-bold text-accent">&gt;_ LinuxAdmin</a>
+          <span class="badge badge-neutral hidden sm:inline">DTE 25CS41I</span>
+          <span class="chip chip-accent stat-chip" title={stats.levelName}>
+            {t('stats.level', { level: String(stats.level) })} · {t('stats.xp', { xp: String(stats.xp) })}
+          </span>
+          {#if stats.streak > 0}
+            <span class="chip stat-chip" title={t('stats.streak', { streak: String(stats.streak) })}>🔥 {stats.streak}</span>
+          {/if}
         </div>
 
         <div class="flex-1 max-w-lg mx-4">
@@ -210,6 +248,9 @@
           <button class="btn btn-ghost btn-sm" on:click={() => showReferences = !showReferences} title={t('nav.references')} aria-label={t('nav.references')} class:active={showReferences}>
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
           </button>
+          <button class="btn btn-ghost btn-sm" on:click={() => showSettings = true} title={t('nav.settings')} aria-label={t('nav.settings')}>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </button>
         </div>
       </div>
     </header>
@@ -235,7 +276,7 @@
           />
 
           <div class="task-panel-column flex flex-col border-l border-border bg-surface overflow-hidden">
-            <TaskPanel task={currentTask} onComplete={handleTaskComplete} />
+            <TaskPanel task={currentTask} onComplete={handleTaskComplete} onOpenReference={handleOpenReference} />
           </div>
         </div>
 
@@ -266,10 +307,18 @@
         ></button>
         <ReferencePanel
           references={currentTask.references}
-          onClose={() => (showReferences = false)}
+          openRef={openReference}
+          onClose={() => {
+            showReferences = false;
+            openReference = null;
+          }}
         />
       {/if}
     </main>
+  {/if}
+
+  {#if showSettings}
+    <SettingsModal onClose={() => (showSettings = false)} />
   {/if}
 </div>
 
@@ -314,7 +363,6 @@
   .p-8 { padding: 32px; }
   .text-center { text-align: center; }
   .text-sm { font-size: 0.875rem; }
-  .text-xs { font-size: 0.75rem; }
   .text-xl { font-size: 1.25rem; }
   .font-mono { font-family: var(--mono); }
   .font-bold { font-weight: 700; }
@@ -347,6 +395,14 @@
   .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
   .animate-spin { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  .logo {
+    text-shadow: 0 0 18px var(--accent-soft);
+    letter-spacing: -0.02em;
+  }
+  .stat-chip { font-variant-numeric: tabular-nums; }
+  @media (max-width: 1100px) {
+    .stat-chip { display: none; }
+  }
   @media (max-width: 1100px) {
     .task-panel-column { width: 340px; }
   }

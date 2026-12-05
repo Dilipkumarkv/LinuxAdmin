@@ -4,10 +4,12 @@
   import { getCourse } from '$lib/courses';
   import { renderMarkdownInline } from '$lib/markdown';
   import { t } from '$lib/i18n';
-  import type { Task } from '$lib/courses';
+  import { playFailFx, playSuccessFx } from '$lib/fx';
+  import type { Reference, Task } from '$lib/courses';
 
   export let task: Task | null = null;
   export let onComplete: (taskId: string) => void = () => {};
+  export let onOpenReference: (ref: Reference) => void = () => {};
 
   let status: 'idle' | 'checking' | 'pass' | 'fail' = 'idle';
   let checkMessage = '';
@@ -39,6 +41,8 @@
       const result = await runCheck(task.check);
       status = result.pass ? 'pass' : 'fail';
       checkMessage = result.message;
+      if (result.pass) playSuccessFx();
+      else playFailFx();
 
       if (result.pass) {
         await updateProgress({
@@ -148,7 +152,9 @@
       <h3 class="text-sm font-medium mb-2">{t('task.references')}</h3>
       <div class="flex flex-wrap gap-2">
         {#each task.references as ref}
-          <span class="badge badge-neutral text-xs">{ref.title}</span>
+          <button class="ref-chip" on:click={() => onOpenReference(ref)} title={ref.title}>
+            {ref.title}
+          </button>
         {/each}
       </div>
     </div>
@@ -159,7 +165,13 @@
         <span class="text-xs text-muted">{getStatusText(progress?.status || '')}</span>
       </div>
 
-      <button class="btn btn-primary w-full" on:click={handleCheck} disabled={status === 'checking'}>
+      <button
+        class="btn btn-primary w-full"
+        class:animate-pass={status === 'pass'}
+        class:animate-fail={status === 'fail'}
+        on:click={handleCheck}
+        disabled={status === 'checking'}
+      >
         {#if status === 'checking'}
           <svg class="animate-spin w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg>
           {t('task.checking')}
@@ -174,7 +186,7 @@
 
       {#if checkMessage}
         <p
-          class="mt-2 text-sm {status === 'pass' ? 'text-success' : status === 'fail' ? 'text-danger' : 'text-muted'}"
+          class="result-message mt-2 text-sm {status === 'pass' ? 'pass' : status === 'fail' ? 'fail' : ''}"
           aria-live="polite"
         >{checkMessage}</p>
       {/if}

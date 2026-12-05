@@ -20,6 +20,7 @@ export const translations: Record<Locale, Record<string, string>> = {
     'nav.export': 'Export Progress',
     'nav.import': 'Import Progress',
     'nav.reset': 'Reset Progress',
+    'nav.settings': 'Settings',
 
     'progress.title': 'Your Progress',
     'progress.completed': 'completed',
@@ -56,6 +57,30 @@ export const translations: Record<Locale, Record<string, string>> = {
     'terminal.reset_vm': 'Reset VM',
     'terminal.reset_confirm':
       'Reset the browser VM filesystem? Files you created and installed packages will be deleted. Your lab progress is kept.',
+    'terminal.copy': 'Copy output',
+    'terminal.clear': 'Clear terminal',
+    'terminal.copied': 'Copied!',
+
+    'settings.title': 'Settings',
+    'settings.appearance': 'Appearance',
+    'settings.accent': 'Accent color',
+    'settings.effects': 'Effects',
+    'settings.animations': 'Animations',
+    'settings.sound': 'Sound',
+    'settings.confetti': 'Confetti',
+    'settings.actions': 'Actions',
+    'settings.reset_vm': 'Reset VM',
+    'settings.reset_progress': 'Reset progress',
+    'settings.reset_progress_confirm':
+      'Delete all local lab progress, terminal history, and settings? This cannot be undone.',
+    'settings.close': 'Close',
+    'settings.on': 'On',
+    'settings.off': 'Off',
+
+    'stats.level': 'Level {level}',
+    'stats.xp': '{xp} XP',
+    'stats.streak': '{streak}-day streak',
+    'stats.streak_none': 'Start a streak',
 
     'reference.title': 'Command Reference',
     'reference.none': 'No references for this task',

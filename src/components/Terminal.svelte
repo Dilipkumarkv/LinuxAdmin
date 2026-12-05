@@ -43,6 +43,7 @@
   let appliedTaskId = '';
   let pendingTask: Task | null = null;
   let vmError = '';
+  let copied = false;
 
   const CWD_MARKER = '__LINUXADMIN_CWD__';
 
@@ -698,6 +699,33 @@ exit $__lx_status`;
     if (window.confirm(t('terminal.reset_confirm'))) resetRootFilesystem();
   }
 
+  async function copyOutput() {
+    if (!term) return;
+    const buffer = term.buffer.active;
+    const lines: string[] = [];
+    const start = Math.max(0, buffer.length - 120);
+    for (let index = start; index < buffer.length; index++) {
+      const line = buffer.getLine(index);
+      if (line) lines.push(line.translateToString(true).replace(/\s+$/, ''));
+    }
+    const text = lines.join('\n').trim();
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+      window.setTimeout(() => (copied = false), 1200);
+    } catch {
+      // Clipboard permission can be denied; the terminal still works.
+    }
+  }
+
+  function clearTerminal() {
+    if (!term || !ready) return;
+    term.clear();
+    lastInputRow = 0;
+    renderInput();
+  }
+
   async function bootVM() {
     if (booting || ready) return;
     if (!window.crossOriginIsolated) {
@@ -721,7 +749,7 @@ exit $__lx_status`;
           '\x1b[2mStarting Debian (the first boot downloads the filesystem and can take a moment)...\x1b[0m\r\n'
         );
         await initializeVM();
-        term?.write('\x1b[1;32mLinux VM ready.\x1b[0m\r\n');
+        term?.write('\x1b[1;32m✔ Linux VM ready.\x1b[0m\r\n');
       }
       ready = true;
       if (task) void prepareTask(task);
@@ -762,10 +790,19 @@ exit $__lx_status`;
         <span class="text-xs text-warning">{t('terminal.running')}</span>
       {/if}
       <span
-        class="w-2 h-2 rounded-full {vmError ? 'bg-red-500' : ready ? 'bg-green-500' : 'bg-yellow-500'}"
+        class="status-dot {vmError ? 'err' : ready ? 'ok' : booting ? 'busy' : 'warn'}"
         title={vmError || (ready ? t('terminal.connected') : 'Starting')}
       ></span>
       <span class="text-xs text-muted">{t('terminal.cheerpx')}</span>
+      {#if copied}
+        <span class="text-xs text-success">{t('terminal.copied')}</span>
+      {/if}
+      <button class="icon-btn" on:click={copyOutput} disabled={!ready} title={t('terminal.copy')} aria-label={t('terminal.copy')}>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+      </button>
+      <button class="icon-btn" on:click={clearTerminal} disabled={!ready || running || preparing} title={t('terminal.clear')} aria-label={t('terminal.clear')}>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16"/></svg>
+      </button>
       {#if vmError}
         <button class="vm-retry" on:click={bootVM} disabled={booting}>
           {booting ? 'Retrying...' : 'Retry VM'}
@@ -804,12 +841,9 @@ exit $__lx_status`;
   .font-mono { font-family: var(--mono); }
   .text-muted { color: var(--muted); }
   .text-warning { color: var(--warning); }
-  .w-2 { width: 8px; }
-  .h-2 { height: 8px; }
-  .rounded-full { border-radius: 9999px; }
-  .bg-green-500 { background: #22c55e; }
-  .bg-yellow-500 { background: #eab308; }
-  .bg-red-500 { background: #ef4444; }
+  .w-4 { width: 16px; }
+  .h-4 { height: 16px; }
+  .text-success { color: var(--success); }
   .vm-retry {
     padding: 2px 8px;
     border: 1px solid var(--border);

@@ -26,7 +26,7 @@ There is no application server, API route, authentication service, database serv
 1. `index.html` loads `src/main.ts`.
 2. `main.ts` registers `public/coi-serviceworker.js` if the page is not already cross-origin isolated. The worker claims the page and injects COOP/COEP, so the page reloads once.
 3. On the isolated page, `initializeVM()` loads CheerpX, creates the cloud disk and IndexedDB overlay, and mounts `/dev` and `/proc`.
-4. `App.svelte` loads the saved course/task from IndexedDB, falling back to Week 1.
+4. `App.svelte` loads the saved course/task from IndexedDB, falling back to Week 1. `ui.ts` loads persisted UI settings and applies the selected accent/effects; `gamify.ts` derives XP/level/streak from progress records for the header chips.
 5. `Terminal.svelte` renders xterm.js and implements the line editor, including history, editing keys, multi-line `>` continuation for heredocs and shell blocks, and paste handling. It calls `webvm.ts` to run commands.
 6. When a task is opened, `Terminal.svelte` writes `initialState.files` and runs `initialState.commands` inside the VM.
 7. `TaskPanel.svelte` runs `check` through `checker.ts`, records the result in Dexie, and keeps the student on the completed lab.
@@ -56,15 +56,19 @@ The build fails before Vite runs if any invariant is broken.
 | `src/main.ts` | Mount the app, register the isolation worker, warm the VM |
 | `src/App.svelte` | Course/task selection, layout, progress export/import |
 | `src/components/Terminal.svelte` | xterm.js, line editing and multi-line input, task initialisation, command dispatch |
-| `src/components/TaskPanel.svelte` | Instructions, check button/result, hints, exam question |
-| `src/components/ReferencePanel.svelte` | Bundled Markdown references |
-| `src/components/ProgressSidebar.svelte` | Week and lab navigation, completion state |
+| `src/components/TaskPanel.svelte` | Instructions, clickable references, check button/result, hints, exam question |
+| `src/components/ReferencePanel.svelte` | Bundled Markdown references, optional deep-open ref |
+| `src/components/ProgressSidebar.svelte` | Week/lab navigation, progress rings, completion state |
+| `src/components/SettingsModal.svelte` | Accent, effects, Reset VM/progress |
 | `src/lib/webvm.ts` | CheerpX lifecycle, serialised command execution, timeouts, overlay reset |
 | `src/lib/checker.ts` | `shell`, `file-exists`, and `file-content` checks |
 | `src/lib/content.ts` | Build-time task/reference maps and `/ref/` resolution |
 | `src/lib/courses.ts` | Course types, 13-week map, task IDs, outcomes |
 | `src/lib/db.ts` | Dexie schema and progress/history/settings helpers |
+| `src/lib/fx.ts` | Optional no-dependency confetti/sound effects |
+| `src/lib/gamify.ts` | Local XP, level, and streak derived from progress |
 | `src/lib/markdown.ts` | marked + DOMPurify rendering, front-matter stripping |
+| `src/lib/ui.ts` | Persisted UI settings store and accent application |
 | `src/lib/i18n.ts` | English UI strings |
 
 ## Why CheerpX instead of WebVM
@@ -125,8 +129,9 @@ Then verify manually at `http://localhost:4173/LinuxAdmin/`:
 - a heredoc runs across `>` continuation lines,
 - a terminal lab's seeded files exist and its check passes,
 - a design lab's check passes after writing the requested file,
-- a reference opens and renders,
+- a reference opens and renders, including from a clickable reference chip,
 - export/import works,
+- Settings persists accent/effect choices, and a passed check updates the XP/streak chips and progress rings,
 - **Reset VM** removes files created in the VM but keeps lab progress.
 
 `npm run preview` sends COOP/COEP itself, so it bypasses `coi-serviceworker.js` and its CSP. To exercise the deployed path, serve `dist/` under `/LinuxAdmin/` without those headers or test the GitHub Pages site, then check that `window.crossOriginIsolated` becomes `true` after the one-time reload and that the browser console shows no CSP violations.

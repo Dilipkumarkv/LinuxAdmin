@@ -4,6 +4,7 @@
   import { t } from '$lib/i18n';
 
   export let references: Array<{ title: string; url: string }> = [];
+  export let openRef: { title: string; url: string } | null = null;
   export let onClose: (() => void) | null = null;
 
   let activeRef: { title: string; content: string } | null = null;
@@ -34,6 +35,9 @@
     activeRef = null;
     missing = false;
   }
+
+  // Task panels can ask for a specific reference chip to open directly.
+  $: if (openRef) loadReference(openRef);
 </script>
 
 <div class="reference-panel w-96 border-l border-border bg-surface flex flex-col">
