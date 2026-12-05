@@ -19,7 +19,7 @@ The site is a static Svelte app deployed to GitHub Pages. There is no backend, n
 - **English-only interface.** Technical terms stay in English.
 - **A strict Content-Security-Policy** and cross-origin isolation headers added by the service worker.
 - **Markdown sanitisation** with DOMPurify before anything is rendered as HTML.
-- **Polished dark UI** with an animated aurora backdrop, selectable accent colors that also recolor the terminal prompt, glass header, blinking logo caret, progress rings, XP/streak chips, and optional pass/fail effects (animations, sound, and confetti are off by default and respect reduced-motion). `Ctrl+Enter` runs the current lab check.
+- **Polished dark UI** themed after a cyber-terminal look: faint accent-tinted grid backdrop, near-black surfaces, selectable accent colors (emerald/fuchsia/amber/sky, matching the shell themes of the author's CMD terminal app) that also recolor the xterm prompt/cursor, a glowing blinking logo caret, a terminal status strip, bold-white command echo with block cursor, a CMD-style bottom lab switcher with glowing active tab, progress rings, XP/streak chips, and optional pass/fail effects (animations, sound, and confetti are off by default and respect reduced-motion). `Ctrl+Enter` runs the current lab check.
 
 ### Not included
 

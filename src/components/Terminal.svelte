@@ -81,13 +81,18 @@
     return `${accentAnsi()}${cwd}\x1b[0m ${accentAnsi()}$\x1b[0m `;
   }
 
+  // Typed command echoes in bold white like the CMD app, prompt stays accent.
+  function commandText(): string {
+    return `\x1b[1;97m${currentCommand}\x1b[0m`;
+  }
+
   function applyTerminalTheme() {
     if (!term) return;
     const hex = accentHex();
     (term.options as any).theme = {
       ...(term.options.theme as any),
       cursor: hex,
-      selectionBackground: `${hex}44`,
+      selectionBackground: `${hex}40`,
       green: hex,
       brightGreen: hex
     };
@@ -121,7 +126,7 @@
     if (lastInputRow > 0) term.write(`\x1b[${lastInputRow}A`);
     term.write('\r\x1b[0J');
     term.write(promptText());
-    term.write(currentCommand);
+    term.write(commandText());
 
     const end = inputPosition(currentCommand.length);
     const target = inputPosition(cursor);
@@ -672,28 +677,30 @@ exit $__lx_status`;
 
     term = new XTerm({
       cursorBlink: true,
+      cursorStyle: 'block',
       fontSize: 14,
-      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+      fontFamily: "'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
       theme: {
-        background: '#0b0f14',
-        foreground: '#e8eaed',
+        background: '#060a10',
+        foreground: '#cccccc',
         cursor: accentHex(),
-        selectionBackground: `${accentHex()}44`,
-        black: '#1a1a2e',
-        red: '#ff4d6a',
+        cursorAccent: '#060a10',
+        selectionBackground: `${accentHex()}40`,
+        black: '#0b1420',
+        red: '#f87171',
         green: accentHex(),
-        yellow: '#ffb800',
-        blue: '#6366f1',
-        magenta: '#c084fc',
-        cyan: '#22d3ee',
-        white: '#e8eaed',
-        brightBlack: '#4a4a6a',
-        brightRed: '#ff6b85',
+        yellow: '#fbbf24',
+        blue: '#60a5fa',
+        magenta: '#e879f9',
+        cyan: '#38bdf8',
+        white: '#e5e5e5',
+        brightBlack: '#4b5563',
+        brightRed: '#fca5a5',
         brightGreen: accentHex(),
-        brightYellow: '#ffcc33',
-        brightBlue: '#818cf8',
-        brightMagenta: '#d8b4fe',
-        brightCyan: '#67e8f9',
+        brightYellow: '#fde68a',
+        brightBlue: '#93c5fd',
+        brightMagenta: '#f0abfc',
+        brightCyan: '#7dd3fc',
         brightWhite: '#ffffff'
       },
       convertEol: true,
@@ -782,7 +789,7 @@ exit $__lx_status`;
           '\x1b[2mStarting Debian (the first boot downloads the filesystem and can take a moment)...\x1b[0m\r\n'
         );
         await initializeVM();
-        term?.write('\x1b[1;32m✔ Linux VM ready.\x1b[0m\r\n');
+        term?.write(`${accentAnsi()}\x1b[1m✔ Linux VM ready.\x1b[0m\r\n`);
       }
       ready = true;
       if (task) void prepareTask(task);
@@ -816,17 +823,18 @@ exit $__lx_status`;
   aria-label="Linux terminal"
   tabindex="0"
 >
-  <div class="terminal-header px-3 py-2 border-b border-border bg-surface-2 flex items-center justify-between">
-    <span class="text-sm font-mono text-muted">{cwd}</span>
-    <div class="flex items-center gap-2">
-      {#if running}
-        <span class="text-xs text-warning">{t('terminal.running')}</span>
-      {/if}
+  <div class="terminal-header flex items-center justify-between gap-2 px-3 py-1.5 border-b border-border bg-surface">
+    <div class="status-strip flex items-center gap-2 min-w-0 flex-1">
       <span
         class="status-dot {vmError ? 'err' : ready ? 'ok' : booting ? 'busy' : 'warn'}"
         title={vmError || (ready ? t('terminal.connected') : 'Starting')}
       ></span>
-      <span class="text-xs text-muted">{t('terminal.cheerpx')}</span>
+      <span class="text-[11px] font-mono text-muted truncate">
+        {vmError ? vmError : running ? t('terminal.running') : ready ? 'GNU/Linux Shell (CheerpX Debian) — VM Ready' : t('terminal.cheerpx')}
+      </span>
+      <span class="text-[11px] font-mono text-accent truncate hidden sm:inline">{cwd}</span>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
       {#if copied}
         <span class="text-xs text-success">{t('terminal.copied')}</span>
       {/if}
@@ -857,23 +865,34 @@ exit $__lx_status`;
 
 <style>
   .terminal-container { height: 100%; min-width: 320px; }
-  .terminal-host { min-height: 300px; padding: 4px; }
+  .terminal-host { min-height: 300px; padding: 10px 12px; }
   .min-w-0 { min-width: 0; }
   .px-3 { padding-left: 12px; padding-right: 12px; }
-  .py-2 { padding-top: 8px; padding-bottom: 8px; }
+  .py-1\.5 { padding-top: 6px; padding-bottom: 6px; }
   .border-b { border-bottom: 1px solid var(--border); }
-  .bg-surface-2 { background: var(--surface-2); }
+  .bg-surface { background: var(--surface); }
   .flex { display: flex; }
   .flex-col { flex-direction: column; }
   .flex-1 { flex: 1; }
   .items-center { align-items: center; }
   .justify-between { justify-content: space-between; }
   .gap-2 { gap: 8px; }
-  .text-sm { font-size: 0.875rem; }
+  .shrink-0 { flex-shrink: 0; }
   .text-xs { font-size: 0.75rem; }
   .font-mono { font-family: var(--mono); }
   .text-muted { color: var(--muted); }
-  .text-warning { color: var(--warning); }
+  .text-accent { color: var(--accent); }
+  .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hidden { display: none; }
+  @media (min-width: 640px) { .sm\:inline { display: inline; } }
+  /* CMD-app style status strip in the terminal header. */
+  .status-strip {
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+  }
   .w-4 { width: 16px; }
   .h-4 { height: 16px; }
   .text-success { color: var(--success); }

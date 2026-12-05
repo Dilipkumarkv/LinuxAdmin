@@ -218,7 +218,7 @@
       </div>
     </div>
   {:else}
-    <header class="border-b border-border bg-surface px-4 py-3 sticky top-0 z-10">
+    <header class="app-header px-4 py-2.5 sticky top-0 z-10">
       <div class="container flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
           <a href={import.meta.env.BASE_URL} class="logo text-xl font-mono font-bold text-accent">&gt;_ LinuxAdmin</a>
@@ -293,7 +293,7 @@
           {/key}
         </div>
 
-        <div class="border-t border-border bg-surface-2">
+        <footer class="lab-bar shrink-0 px-3 pt-2 pb-2">
           <div class="lab-tabs" role="tablist" aria-label="Tasks in this week">
             {#each currentCourse?.tasks || [] as taskId, index}
               <button
@@ -301,14 +301,15 @@
                 aria-selected={currentTask?.id === taskId}
                 title={getTask(taskId)?.title || taskId}
                 class="lab-tab"
-                class:bg-accent-soft={currentTask?.id === taskId}
+                class:active-tab={currentTask?.id === taskId}
                 on:click={() => selectTask(taskId)}
               >
-                Lab {index + 1}
+                <span class="lab-tab-icon" aria-hidden="true">▸</span>
+                <span class="tracking-wide">Lab {index + 1}</span>
               </button>
             {/each}
           </div>
-        </div>
+        </footer>
       </div>
 
       {#if showReferences && currentTask}
@@ -346,7 +347,9 @@
   .gap-3 { gap: 12px; }
   .gap-4 { gap: 16px; }
   .px-4 { padding-left: 16px; padding-right: 16px; }
-  .py-3 { padding-top: 12px; padding-bottom: 12px; }
+  .py-2\.5 { padding-top: 10px; padding-bottom: 10px; }
+  .pt-2 { padding-top: 8px; }
+  .pb-2 { padding-bottom: 8px; }
   .mx-2 { margin-left: 8px; margin-right: 8px; }
   .mx-4 { margin-left: 16px; margin-right: 16px; }
   .mb-4 { margin-bottom: 16px; }
@@ -380,11 +383,7 @@
   .text-accent { color: var(--accent); }
   .text-muted { color: var(--muted); }
   .bg-surface { background: var(--surface); }
-  .bg-surface-2 { background: var(--surface-2); }
-  .bg-accent-soft { background: var(--accent-soft); }
   .bg-border { background: var(--border); }
-  .border-t { border-top: 1px solid var(--border); }
-  .border-b { border-bottom: 1px solid var(--border); }
   .border-l { border-left: 1px solid var(--border); }
   .border-4 { border-width: 4px; }
   .border-t-accent { border-top-color: var(--accent); }
@@ -400,66 +399,90 @@
   .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
   .animate-spin { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  header {
-    background: color-mix(in srgb, var(--surface) 78%, transparent);
-    backdrop-filter: blur(14px);
+  .app-header {
+    background: rgba(7, 11, 20, 0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
   .logo,
   .logo:hover {
     text-decoration: none;
   }
   .logo {
-    background: linear-gradient(90deg, var(--accent), var(--fg) 130%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    text-shadow: 0 0 22px var(--accent-soft);
+    color: var(--accent);
+    filter: drop-shadow(0 0 8px var(--accent-soft));
     letter-spacing: -0.02em;
+    transition: filter var(--transition);
+  }
+  .logo:hover {
+    filter: drop-shadow(0 0 12px var(--accent));
   }
   .logo::after {
     content: '';
     display: inline-block;
-    width: 0.42em;
-    height: 0.95em;
-    margin-left: 3px;
-    vertical-align: -0.12em;
-    border-radius: 1px;
-    background: var(--accent);
-    box-shadow: 0 0 10px var(--accent-soft);
-    animation: blink 1.1s steps(1) infinite;
+    width: 8px;
+    height: 1.1em;
+    margin-left: 2px;
+    vertical-align: middle;
+    background: currentColor;
+    animation: blink 1s step-end infinite;
   }
   .stat-chip { font-variant-numeric: tabular-nums; }
   .streak { animation: streakPulse 1.4s ease-in-out infinite; }
+  /* Bottom bar mirrors the CMD app's shell switcher: an inset black rail
+     with full-width tabs that light up with an accent glow when active. */
+  .lab-bar {
+    background: rgba(7, 11, 20, 0.95);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
   .lab-tabs {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    padding: 10px 16px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.5);
   }
   .lab-tab {
-    min-height: 40px;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
     padding: 8px 12px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--fg);
-    font-size: 0.875rem;
-    font-weight: 600;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    font-weight: 500;
     white-space: nowrap;
-    transition: transform var(--transition), background var(--transition), border-color var(--transition), box-shadow var(--transition), color var(--transition);
+    cursor: pointer;
+    transition: all 150ms ease;
   }
   .lab-tab:hover {
-    transform: translateY(-1px);
-    border-color: var(--accent-soft);
-    background: var(--surface-2);
+    color: var(--fg);
+    background: rgba(255, 255, 255, 0.05);
   }
-  .lab-tab.bg-accent-soft {
+  .lab-tab:active { transform: scale(0.98); }
+  .lab-tab.active-tab {
+    background: var(--accent-soft);
     border-color: var(--accent);
     color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent-soft), 0 8px 22px var(--accent-soft);
+    font-weight: 700;
+    box-shadow: 0 0 14px var(--accent-soft);
   }
+  .lab-tab-icon { font-size: 0.7rem; opacity: 0.8; }
+  .tracking-wide { letter-spacing: 0.05em; }
+  .shrink-0 { flex-shrink: 0; }
   @media (max-width: 560px) {
-    .lab-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lab-tab { font-size: 0.72rem; gap: 4px; padding: 8px 6px; }
   }
   @keyframes blink {
     0%, 49% { opacity: 1; }

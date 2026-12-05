@@ -68,7 +68,7 @@ The build fails before Vite runs if any invariant is broken.
 | `src/lib/fx.ts` | Optional no-dependency confetti/sound effects |
 | `src/lib/gamify.ts` | Local XP, level, and streak derived from progress |
 | `src/lib/markdown.ts` | marked + DOMPurify rendering, front-matter stripping |
-| `src/lib/ui.ts` | Persisted UI settings store and accent application |
+| `src/lib/ui.ts` | Persisted UI settings store and accent application (accent hexes mirror the CMD terminal app's shell themes) |
 | `src/lib/i18n.ts` | English UI strings |
 
 ## Why CheerpX instead of WebVM

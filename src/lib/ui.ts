@@ -13,10 +13,10 @@ export interface UiSettings {
 export const ACCENTS: Accent[] = ['green', 'violet', 'amber', 'cyan'];
 
 export const ACCENT_COLORS: Record<Accent, string> = {
-  green: '#00d4aa',
-  violet: '#a78bfa',
+  green: '#34d399',
+  violet: '#e879f9',
   amber: '#fbbf24',
-  cyan: '#22d3ee'
+  cyan: '#38bdf8'
 };
 
 export const defaultUiSettings: UiSettings = {
