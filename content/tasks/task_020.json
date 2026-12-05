@@ -1,0 +1,54 @@
+{
+  "id": "task_020",
+  "courseId": "process-management",
+  "title": "Troubleshoot a CPU-Hungry Process",
+  "labType": "design",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 10,
+  "description": "A runaway process can make a server unresponsive. Analyze the sample ps output, identify the offender, and write a safe response plan.",
+  "instructions": [
+    "Read /root/cpu-scenario.txt.",
+    "Identify the CPU-hungry process, its PID, and its CPU percentage.",
+    "Write /root/cpu-report.txt with the process name, the ps command you would use, a kill command for the PID, and the word terminated.",
+    "Add one safer way to bound a runaway test on a real host, such as timeout 30 yes > /dev/null."
+  ],
+  "references": [
+    {
+      "title": "Processes",
+      "url": "/ref/ps"
+    },
+    {
+      "title": "Performance tuning",
+      "url": "/ref/performance"
+    }
+  ],
+  "skills": [
+    "ps",
+    "pcpu",
+    "kill",
+    "timeout",
+    "CPU troubleshooting"
+  ],
+  "initialState": {
+    "files": {
+      "/root/cpu-scenario.txt": "USER   PID  %CPU  %MEM  COMMAND\nroot   4242 99.3  0.4   yes\napp    1180  2.1  1.2   java -jar app.jar\nroot     812  0.3  0.1   sshd: root@pts/0\n"
+    }
+  },
+  "check": {
+    "type": "shell",
+    "script": "F=/root/cpu-report.txt\ntest -f \"$F\" &&\ngrep -qi 'yes' \"$F\" &&\ngrep -qi 'kill' \"$F\" &&\ngrep -qi 'terminated' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "You identified and stopped the CPU burner.",
+    "failureMessage": "Report the yes process, the kill command, and terminated in /root/cpu-report.txt."
+  },
+  "hints": [
+    "The COMMAND column shows yes, and PID 4242 is using 99.3% CPU.",
+    "ps -o pid,pcpu,comm -p 4242 displays the same evidence on a real host.",
+    "kill 4242 sends SIGTERM; kill -9 4242 is the last resort."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "A server shows 100 percent CPU usage. Describe how you would identify the responsible process and restore service safely.",
+    "modelAnswer": "Use top, ps aux --sort=-%cpu, or pidstat to identify the process and its owner. Check logs and recent changes, try renice or a graceful SIGTERM, then escalate to SIGKILL only if needed. Fix the root cause and monitor afterwards."
+  },
+  "labNote": "Do not run a CPU burner in the browser VM: yes can starve the user-mode emulator and make the terminal unresponsive. Analyze the sample process and write the response plan."
+}

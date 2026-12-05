@@ -1,47 +1,47 @@
 {
   "id": "task_017",
-  "courseId": "linux-fundamentals",
-  "title": "Uptime Monitoring Script",
-  "difficulty": "MEDIUM",
-  "estimatedMinutes": 15,
-  "description": "System administrators need to monitor uptime and take action when thresholds are exceeded. Let's create a script that checks system uptime and logs a warning if it's less than 1 hour.",
+  "courseId": "process-management",
+  "title": "Inspect and Track a Process",
+  "labType": "terminal",
+  "difficulty": "EASY",
+  "estimatedMinutes": 8,
+  "description": "Every running program is a process with a PID, parent, state, and resource usage. Start a controlled process and inspect its metadata.",
   "instructions": [
-    "Create a script: 'nano /root/uptime_check.sh'",
-    "Add shebang: '#!/bin/bash'",
-    "Get uptime in seconds: 'uptime_seconds=$(cat /proc/uptime | cut -d' ' -f1 | cut -d'.' -f1)'",
-    "Convert to hours: 'uptime_hours=$((uptime_seconds / 3600))'",
-    "Add condition: if uptime_hours < 1, log warning to /var/log/uptime_warning.log",
-    "Log format: 'echo \"$(date): Uptime is ${uptime_hours} hours - WARNING: Less than 1 hour!\" >> /var/log/uptime_warning.log'",
-    "Make executable and run it",
-    "Write the content of /var/log/uptime_warning.log to /root/answer.txt"
+    "Run one combined command so the PID variable survives: sleep 300 & PID=$!; echo \"PID $PID\"; ps -o pid,ppid,stat,comm -p $PID; kill $PID; sleep 1; ps -p $PID >/dev/null || echo terminated",
+    "Copy the PID and the process state from the ps output into /root/process-report.txt.",
+    "End the report with the word terminated."
   ],
   "references": [
-    { "title": "Conditional Statements", "url": "/ref/if-statement" },
-    { "title": "Arithmetic", "url": "/ref/arithmetic" },
-    { "title": "Date Command", "url": "/ref/date" },
-    { "title": "proc filesystem", "url": "/ref/proc" }
+    {
+      "title": "Processes",
+      "url": "/ref/ps"
+    },
+    {
+      "title": "Signals",
+      "url": "/ref/signals"
+    }
   ],
-  "skills": ["conditionals", "arithmetic", "logging", "proc filesystem"],
+  "skills": [
+    "ps",
+    "PID",
+    "background jobs",
+    "kill"
+  ],
   "initialState": {},
   "check": {
-    "type": "file-content",
-    "path": "/var/log/uptime_warning.log",
-    "regex": "WARNING",
-    "successMessage": "Great! Your script detected low uptime and logged a warning.",
-    "failureMessage": "Run the script and check /var/log/uptime_warning.log for the warning message"
+    "type": "shell",
+    "script": "F=/root/process-report.txt\ntest -f \"$F\" &&\ngrep -Eq 'PID[: ]+[0-9]+' \"$F\" &&\ngrep -qi 'terminated' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "You inspected a real process and recorded its termination.",
+    "failureMessage": "Write a numeric PID and the word terminated to /root/process-report.txt."
   },
   "hints": [
-    "Get uptime from /proc/uptime (first field, in seconds)",
-    "Convert to hours: $((seconds / 3600))",
-    "Use if [ $uptime_hours -lt 1 ]; then ... fi"
+    "Background jobs do not survive between separate terminal commands in this VM, so start, inspect, and kill in one command.",
+    "ps -o pid,ppid,stat,comm -p PID selects exactly the columns you need.",
+    "kill sends SIGTERM by default. The final ps check confirms the process is gone."
   ],
-  "aiContext": {
-    "allowedCommands": ["nano", "chmod", "bash", "cat", "date", "cut", "echo"],
-    "blockedCommands": []
-  },
   "examQuestion": {
-    "marks": 5,
-    "question": "How do you read system uptime from /proc/uptime? Write a conditional that checks if uptime is less than 3600 seconds.",
-    "modelAnswer": "Read: uptime_seconds=$(cat /proc/uptime | cut -d' ' -f1). Check: if [ $uptime_seconds -lt 3600 ]; then echo \"Low uptime\"; fi"
+    "marks": 2,
+    "question": "What does the STAT column in ps output indicate? Name three process states.",
+    "modelAnswer": "STAT shows the process state and flags. Common states are R (running or runnable), S (interruptible sleep), D (uninterruptible sleep), T (stopped), and Z (zombie)."
   }
 }

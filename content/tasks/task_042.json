@@ -1,0 +1,49 @@
+{
+  "id": "task_042",
+  "courseId": "server-admin",
+  "title": "Configure Virtual Hosts",
+  "labType": "design",
+  "labNote": "This is a configuration-design lab; no web server daemon runs in the browser VM.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 10,
+  "description": "One web server can host several sites. Write two virtual host configurations with separate names, roots, and logs.",
+  "instructions": [
+    "Create /root/sites/site-a.conf and /root/sites/site-b.conf.",
+    "Give each a server_name, a distinct root, and a distinct access_log.",
+    "Use site-a.example.com and site-b.example.com with roots under /var/www.",
+    "Add a comment explaining how DNS or /etc/hosts maps the names to the server."
+  ],
+  "references": [
+    {
+      "title": "Web servers",
+      "url": "/ref/web-servers"
+    },
+    {
+      "title": "TLS and load balancing",
+      "url": "/ref/ssl-lb"
+    }
+  ],
+  "skills": [
+    "virtual hosts",
+    "server_name",
+    "document root",
+    "DNS"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "A=/root/sites/site-a.conf\nB=/root/sites/site-b.conf\ntest -f \"$A\" && test -f \"$B\" &&\nfor f in \"$A\" \"$B\"; do\n  grep -q 'server_name' \"$f\" || exit 1\n  grep -q 'root /var/www/' \"$f\" || exit 1\n  grep -q 'access_log' \"$f\" || exit 1\ndone &&\ngrep -qF 'site-a.example.com' \"$A\" &&\ngrep -qF 'site-b.example.com' \"$B\" &&\necho PASS || echo FAIL",
+    "successMessage": "Both virtual host files have a server name and document root.",
+    "failureMessage": "Create both site files with server_name, root, and access_log directives."
+  },
+  "hints": [
+    "Nginx uses server blocks; Apache uses VirtualHost blocks.",
+    "The Host header selects the virtual host.",
+    "Use /etc/hosts for local testing without DNS."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "How does a web server choose between two virtual hosts on the same IP address and port?",
+    "modelAnswer": "The client sends the Host header (HTTP) or SNI (HTTPS). The server matches server_name or ServerName against that value and uses the matching virtual host; otherwise it falls back to the default host."
+  }
+}

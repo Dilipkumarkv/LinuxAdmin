@@ -3,8 +3,8 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import path from 'path';
 
 export default defineConfig({
-  // The PWA plugin is intentionally not used: its generated service worker
-  // would replace the cross-origin-isolation worker at the same scope.
+  // No PWA plugin: the service worker at public/coi-serviceworker.js owns the
+  // scope and provides the cross-origin isolation headers CheerpX needs.
   plugins: [svelte()],
   resolve: {
     alias: {
@@ -20,14 +20,24 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          'xterm': ['xterm', 'xterm-addon-fit', 'xterm-addon-web-links']
+          xterm: ['xterm', 'xterm-addon-fit', 'xterm-addon-web-links']
         }
       }
     }
   },
   server: {
     port: 5173,
-    host: true
+    host: true,
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp'
+    }
+  },
+  preview: {
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp'
+    }
   },
   base: '/LinuxAdmin/'
 });

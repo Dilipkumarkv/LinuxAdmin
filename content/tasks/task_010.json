@@ -1,0 +1,57 @@
+{
+  "id": "task_010",
+  "courseId": "filesystem",
+  "title": "File Permissions: Read, Write, Execute",
+  "labType": "terminal",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 10,
+  "description": "Permissions are expressed as rwx for user, group, and others, or as a three-digit octal number. Set and verify both file and directory modes.",
+  "instructions": [
+    "Inspect the starter file /root/secure/report.txt with ls -l.",
+    "Set the directory /root/secure to mode 750.",
+    "Set /root/secure/report.txt to mode 640.",
+    "Record both modes with stat -c \"%a %U:%G %n\" /root/secure /root/secure/report.txt > /root/perms.txt.",
+    "Explain in the same file why 640 prevents other users from reading the report."
+  ],
+  "references": [
+    {
+      "title": "Permissions",
+      "url": "/ref/permissions"
+    },
+    {
+      "title": "chmod",
+      "url": "/ref/chmod"
+    },
+    {
+      "title": "chown",
+      "url": "/ref/chown"
+    }
+  ],
+  "skills": [
+    "chmod",
+    "stat",
+    "octal permissions",
+    "ls -l"
+  ],
+  "initialState": {
+    "files": {
+      "/root/secure/report.txt": "Quarterly report\nRevenue: 42\n"
+    }
+  },
+  "check": {
+    "type": "shell",
+    "script": "test \"$(stat -c %a /root/secure/report.txt 2>/dev/null)\" = 640 &&\ntest \"$(stat -c %a /root/secure 2>/dev/null)\" = 750 &&\ngrep -q '640' /root/perms.txt &&\ngrep -q '750' /root/perms.txt &&\necho PASS || echo FAIL",
+    "successMessage": "Correct. The file is 640 and the directory is 750.",
+    "failureMessage": "Set /root/secure to 750, /root/secure/report.txt to 640, and record both modes in /root/perms.txt."
+  },
+  "hints": [
+    "r=4, w=2, x=1; add the values for each class.",
+    "750 means user rwx, group r-x, others none.",
+    "640 means user rw-, group r--, others none."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Explain the permissions represented by chmod 640 and chmod 750, including the effect on user, group, and others.",
+    "modelAnswer": "640 gives the owner read and write, the group read only, and others no access. 750 gives the owner read, write and execute; the group read and execute; and others no access."
+  }
+}

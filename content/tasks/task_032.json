@@ -1,0 +1,50 @@
+{
+  "id": "task_032",
+  "courseId": "storage",
+  "title": "RAID 1 Failure and Rebuild",
+  "labType": "design",
+  "labNote": "mdadm and block devices are not available in the browser VM. The recovery procedure is validated as configuration knowledge.",
+  "difficulty": "HARD",
+  "estimatedMinutes": 15,
+  "description": "A disk in a RAID 1 mirror has failed. Document how to identify the failure, replace the disk, and rebuild the array.",
+  "instructions": [
+    "Create /root/raid-plan.md.",
+    "Show how the array was created: mdadm --create /dev/md0 --level=1 --raid-devices=2 /dev/sdb /dev/sdc.",
+    "Show monitoring with cat /proc/mdstat and mdadm --detail /dev/md0.",
+    "Simulate and handle a failure: mdadm /dev/md0 --fail /dev/sdb, then --remove /dev/sdb.",
+    "Show adding a replacement with --add /dev/sdd and watching the rebuild in /proc/mdstat."
+  ],
+  "references": [
+    {
+      "title": "RAID",
+      "url": "/ref/raid"
+    },
+    {
+      "title": "Partitions and disks",
+      "url": "/ref/storage"
+    }
+  ],
+  "skills": [
+    "mdadm",
+    "RAID 1",
+    "mirroring",
+    "disk replacement"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/raid-plan.md\ntest -f \"$F\" &&\ngrep -q 'mdadm --create' \"$F\" &&\ngrep -q -- '--level=1' \"$F\" &&\ngrep -q -- '--fail' \"$F\" &&\ngrep -q -- '--add' \"$F\" &&\ngrep -q '/proc/mdstat' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "The RAID plan covers creation, failure, replacement, and rebuild monitoring.",
+    "failureMessage": "Include mdadm --create with --level=1, --fail, --add, and /proc/mdstat in /root/raid-plan.md."
+  },
+  "hints": [
+    "RAID 1 mirrors data across two or more disks.",
+    "Mark a disk failed before removing it.",
+    "The rebuild progress is visible in /proc/mdstat."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "A disk in a RAID 1 array fails. Describe the steps to replace it and rebuild the array safely.",
+    "modelAnswer": "Confirm the failure with mdadm --detail and /proc/mdstat, mark the disk failed, remove it, physically replace it, add the new device with mdadm --add, and monitor the rebuild in /proc/mdstat. Verify the array is clean afterwards."
+  }
+}

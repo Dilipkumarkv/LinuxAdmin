@@ -1,0 +1,55 @@
+{
+  "id": "task_047",
+  "courseId": "remote-backup",
+  "title": "Back Up a Project with tar",
+  "labType": "terminal",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "A backup is only useful if it can be restored. Create a compressed archive, inspect it, extract it to a test directory, and verify the result.",
+  "instructions": [
+    "Create a compressed archive: tar -czf /root/project-backup.tar.gz -C /root project.",
+    "List the archive contents with tar -tzf /root/project-backup.tar.gz.",
+    "Create /root/restore-test and extract the archive there.",
+    "Verify that /root/restore-test/project/README.txt exists.",
+    "Write the archive size with du -h and the sha256sum to /root/backup-manifest.txt."
+  ],
+  "references": [
+    {
+      "title": "Backup commands",
+      "url": "/ref/backup"
+    },
+    {
+      "title": "df and du",
+      "url": "/ref/du"
+    }
+  ],
+  "skills": [
+    "tar",
+    "gzip",
+    "restore testing",
+    "sha256sum"
+  ],
+  "initialState": {
+    "files": {
+      "/root/project/README.txt": "Demo project for the backup lab.\n",
+      "/root/project/app.sh": "#!/bin/bash\necho \"demo app\"\n",
+      "/root/project/config/settings.ini": "[app]\nmode=labs\n"
+    }
+  },
+  "check": {
+    "type": "shell",
+    "script": "test -f /root/project-backup.tar.gz &&\ntar -tzf /root/project-backup.tar.gz | grep -q 'project/README.txt' &&\ntest -f /root/restore-test/project/README.txt &&\ngrep -Eq '[0-9a-f]{64}' /root/backup-manifest.txt &&\necho PASS || echo FAIL",
+    "successMessage": "The archive was created, listed, and restored successfully.",
+    "failureMessage": "Create the tar.gz, extract it under /root/restore-test, and write a 64-character SHA-256 checksum to /root/backup-manifest.txt."
+  },
+  "hints": [
+    "tar -czf creates a gzip-compressed archive.",
+    "tar -tzf lists without extracting.",
+    "Use -C /root/restore-test when extracting."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "How do you create, verify, and restore a tar backup of /root/project?",
+    "modelAnswer": "Create it with tar -czf backup.tar.gz -C /root project, verify with tar -tzf, and restore with tar -xzf backup.tar.gz -C /restore/path. Compare checksums or file lists afterwards."
+  }
+}

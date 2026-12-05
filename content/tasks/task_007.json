@@ -1,44 +1,53 @@
 {
   "id": "task_007",
-  "courseId": "linux-start",
-  "title": "Write and Append to a File",
-  "difficulty": "EASY",
-  "estimatedMinutes": 5,
-  "description": "Learn to write content to files and append without overwriting. This is essential for logging and configuration.",
+  "courseId": "kernel-shell",
+  "title": "Disk Alert Script with a Conditional",
+  "labType": "terminal",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 15,
+  "description": "The syllabus requires a script that monitors disk usage and alerts when it exceeds 80 percent. Write one and run it against the VM filesystem.",
   "instructions": [
-    "Create a file /root/notes.txt with the line 'First entry'",
-    "Use 'echo \"First entry\" > /root/notes.txt'",
-    "Append a second line 'Second entry' using '>>'",
-    "Verify the content with 'cat /root/notes.txt'",
-    "Write the total line count to /root/answer.txt"
+    "Create /root/bin/disk_alert.sh with a shebang.",
+    "Read the used percentage of / with: df -P / | awk 'NR==2 {gsub(/%/,\"\",$5); print $5}'.",
+    "Use an if statement: if the value is greater than 80, append a WARNING line to /root/disk_alert.log; otherwise append an OK line.",
+    "Make the script executable and run it.",
+    "Read /root/disk_alert.log."
   ],
   "references": [
-    { "title": "echo", "url": "/ref/echo" },
-    { "title": "cat", "url": "/ref/cat" },
-    { "title": "Redirection", "url": "/ref/redirection" },
-    { "title": "wc", "url": "/ref/wc" }
+    {
+      "title": "Shell basics",
+      "url": "/ref/shell-basics"
+    },
+    {
+      "title": "df",
+      "url": "/ref/df"
+    },
+    {
+      "title": "Shell scripting",
+      "url": "/ref/shell-scripting"
+    }
   ],
-  "skills": ["echo", "cat", "redirection", "wc"],
+  "skills": [
+    "df",
+    "awk",
+    "conditionals",
+    "logging"
+  ],
   "initialState": {},
   "check": {
     "type": "shell",
-    "script": "LINES=$(cat /root/notes.txt 2>/dev/null | wc -l); test \"$(cat /root/answer.txt 2>/dev/null)\" = \"$LINES\" && echo PASS || echo FAIL",
-    "successMessage": "Great! You've written and appended to a file.",
-    "failureMessage": "Check the line count of /root/notes.txt and write it to answer.txt"
+    "script": "test -x /root/bin/disk_alert.sh &&\ngrep -q 'df' /root/bin/disk_alert.sh &&\ngrep -q 'if ' /root/bin/disk_alert.sh &&\ngrep -Eq 'OK|WARNING' /root/disk_alert.log &&\necho PASS || echo FAIL",
+    "successMessage": "Your disk alert script is executable and has produced a log entry.",
+    "failureMessage": "The script must use df and an if statement, be executable, and write OK or WARNING to /root/disk_alert.log."
   },
   "hints": [
-    "Use '>' to overwrite, '>>' to append",
-    "echo \"First entry\" > /root/notes.txt",
-    "echo \"Second entry\" >> /root/notes.txt",
-    "Count lines: cat /root/notes.txt | wc -l"
+    "Get the percentage with df -P / and field 5 of the second line.",
+    "Remove the percent sign before comparing numbers.",
+    "Use [ \"$USED\" -gt 80 ] in the if condition."
   ],
-  "aiContext": {
-    "allowedCommands": ["echo", "cat", "wc"],
-    "blockedCommands": []
-  },
   "examQuestion": {
-    "marks": 2,
-    "question": "How do you append text to a file without overwriting existing content?",
-    "modelAnswer": "Use '>>' redirection operator. Example: 'echo \"new line\" >> file.txt' appends 'new line' to file.txt. Using '>' would overwrite the file."
+    "marks": 5,
+    "question": "Write the condition for a shell script that logs a warning when the root filesystem is more than 80 percent full.",
+    "modelAnswer": "USED=$(df -P / | awk \"NR==2 {gsub(/%/,\"\",$5); print $5}\"); if [ \"$USED\" -gt 80 ]; then echo \"WARNING: root filesystem ${USED}% full\" >> /var/log/disk_alert.log; fi"
   }
 }

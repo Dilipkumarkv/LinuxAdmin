@@ -1,0 +1,50 @@
+{
+  "id": "task_036",
+  "courseId": "packages",
+  "title": "Build a Local Package Repository",
+  "labType": "design",
+  "labNote": "This is a design lab; building and serving a repository needs tools and network access not present in the browser VM.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "Air-gapped labs need offline package installation. Plan a local repository served from a directory or an internal web server.",
+  "instructions": [
+    "Create /root/local-repo.md.",
+    "Show dpkg-scanpackages or apt-ftparchive packages to build the Packages index.",
+    "Show gzip -c Packages > Packages.gz.",
+    "Show a sources.list entry: deb [trusted=yes] file:/srv/repo ./",
+    "Show apt update and apt install using the local repository."
+  ],
+  "references": [
+    {
+      "title": "Repositories and dependencies",
+      "url": "/ref/repositories"
+    },
+    {
+      "title": "dpkg and apt",
+      "url": "/ref/dpkg-apt"
+    }
+  ],
+  "skills": [
+    "dpkg-scanpackages",
+    "apt-ftparchive",
+    "offline repository",
+    "sources.list"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/local-repo.md\ntest -f \"$F\" &&\n{ grep -q 'dpkg-scanpackages' \"$F\" || grep -q 'apt-ftparchive' \"$F\"; } &&\ngrep -q 'Packages.gz' \"$F\" &&\ngrep -q 'deb \\[trusted=yes\\]' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "The local repository plan covers index generation and client configuration.",
+    "failureMessage": "Include dpkg-scanpackages or apt-ftparchive, Packages.gz, and a deb [trusted=yes] entry in /root/local-repo.md."
+  },
+  "hints": [
+    "A repository is a directory of .deb files plus a Packages index.",
+    "apt reads the index, not the directory listing.",
+    "Use file:/ for a local path or http:// for an internal server."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Describe how to create a local apt repository for offline installation.",
+    "modelAnswer": "Collect the .deb files, generate a Packages index with dpkg-scanpackages or apt-ftparchive, compress it with gzip, and add a deb line pointing to the directory or internal web server in sources.list. Run apt update, then install packages normally."
+  }
+}

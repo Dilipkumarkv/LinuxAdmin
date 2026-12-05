@@ -1,47 +1,55 @@
 {
   "id": "task_004",
-  "courseId": "linux-start",
-  "title": "Look Around the Server",
-  "difficulty": "EASY",
-  "estimatedMinutes": 5,
-  "description": "You're on this server for the first time. The previous admin left a note in the /root/office directory — an ordinary text file. Find it, read it and do what it says.",
+  "courseId": "os-intro",
+  "title": "Design a VM Install and Boot-Recovery Plan",
+  "labType": "design",
+  "labNote": "This is a design lab because the browser VM is a user-mode Debian environment. It cannot run hypervisors, systemd services, block-device storage stacks, firewalls, or server daemons. Write the real commands and configuration to the requested file; the checker validates that plan.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 15,
+  "description": "A company is setting up a Linux test server. Plan a VirtualBox or VMware installation and document how you would recover a machine whose bootloader is broken.",
   "instructions": [
-    "Use 'pwd' to see where you are",
-    "Use 'ls' to explore directories",
-    "Find the note in /root/office",
-    "Read it with 'cat'",
-    "Write the answer to /root/answer.txt"
+    "Create /root/boot-plan.md.",
+    "Describe a VM with 2 vCPU, 4 GB RAM, a 40 GB disk, and NAT or bridged networking. Name the Ubuntu or CentOS ISO you would use.",
+    "Write the boot chain in order: UEFI firmware, systemd-boot or GRUB, kernel, initramfs, systemd (PID 1).",
+    "Add a recovery section for a misconfigured GRUB: boot a live USB, mount the root filesystem, chroot into it, then run grub-install and update-grub (or use bootctl install for systemd-boot).",
+    "Add a short note about checking logs after recovery with journalctl -xe and /var/log/syslog."
   ],
   "references": [
-    { "title": "pwd", "url": "/ref/pwd" },
-    { "title": "ls", "url": "/ref/ls" },
-    { "title": "cat", "url": "/ref/cat" },
-    { "title": "File paths", "url": "/ref/paths" }
-  ],
-  "skills": ["pwd", "ls", "cd", "cat", "file paths"],
-  "initialState": {
-    "files": {
-      "/root/office/note.txt": "The server hostname is the answer."
+    {
+      "title": "Boot process",
+      "url": "/ref/boot-process"
+    },
+    {
+      "title": "Virtualization",
+      "url": "/ref/virtualization"
+    },
+    {
+      "title": "systemd",
+      "url": "/ref/systemd"
     }
-  },
+  ],
+  "skills": [
+    "virtualization",
+    "UEFI",
+    "GRUB",
+    "systemd-boot",
+    "boot recovery"
+  ],
+  "initialState": {},
   "check": {
     "type": "shell",
-    "script": "HOST=$(hostname); test \"$(cat /root/answer.txt 2>/dev/null)\" = \"$HOST\" && echo PASS || echo FAIL",
-    "successMessage": "Correct! The hostname was the answer.",
-    "failureMessage": "Check the note again. The answer is the server's hostname (run 'hostname' command)."
+    "script": "F=/root/boot-plan.md\ntest -f \"$F\" &&\ngrep -Eqi 'UEFI' \"$F\" &&\ngrep -Eqi 'GRUB|systemd-boot' \"$F\" &&\ngrep -Eqi 'chroot' \"$F\" &&\ngrep -Eqi 'grub-install|update-grub|bootctl' \"$F\" &&\ngrep -Eqi 'journalctl|/var/log' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "Your installation and recovery plan covers the required boot stages.",
+    "failureMessage": "Include UEFI, GRUB or systemd-boot, chroot, grub-install/update-grub or bootctl, and a log check."
   },
   "hints": [
-    "The note is in /root/office/note.txt",
-    "Use 'cat /root/office/note.txt' to read it",
-    "The command 'hostname' shows the server name"
+    "UEFI loads the bootloader; the bootloader loads the kernel and initramfs.",
+    "Recovery is usually live USB, mount, chroot, reinstall bootloader.",
+    "systemd-boot uses bootctl; GRUB uses grub-install and update-grub."
   ],
-  "aiContext": {
-    "allowedCommands": ["pwd", "ls", "cd", "cat", "hostname"],
-    "blockedCommands": ["echo", ">"]
-  },
   "examQuestion": {
     "marks": 5,
-    "question": "Explain the Linux directory structure. What is the purpose of /root, /home, /etc, and /var?",
-    "modelAnswer": "/root: Home directory for root user. /home: Home directories for regular users. /etc: System configuration files. /var: Variable data like logs (/var/log), spool files, and temporary files that persist between reboots."
+    "question": "Explain the Linux boot process from power-on to a login prompt, and describe how you would repair a broken GRUB configuration.",
+    "modelAnswer": "UEFI selects a boot entry and loads GRUB or systemd-boot; the bootloader loads the kernel and initramfs; the kernel mounts the root filesystem and starts systemd as PID 1; systemd starts units and reaches the login target. To repair GRUB, boot a live USB, mount the root and boot partitions, bind-mount /dev, /proc and /sys, chroot, run grub-install and update-grub, then reboot."
   }
 }

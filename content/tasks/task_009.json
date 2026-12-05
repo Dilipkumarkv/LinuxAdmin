@@ -1,0 +1,52 @@
+{
+  "id": "task_009",
+  "courseId": "filesystem",
+  "title": "Explore the Filesystem Hierarchy",
+  "labType": "terminal",
+  "difficulty": "EASY",
+  "estimatedMinutes": 8,
+  "description": "Linux follows the Filesystem Hierarchy Standard. Knowing where configuration, logs, binaries, and user homes live is essential for administration.",
+  "instructions": [
+    "Inspect / with ls / and /etc with ls /etc | head.",
+    "Inspect /etc and /var/log with ls, for example ls /etc | head and ls /var/log | head.",
+    "Create /root/fs-notes.txt and explain the purpose of /etc, /var, /home, /bin, and /root in one line each.",
+    "Include at least one example file or subdirectory for /etc and /var."
+  ],
+  "references": [
+    {
+      "title": "Filesystem hierarchy",
+      "url": "/ref/filesystem-hierarchy"
+    },
+    {
+      "title": "ls",
+      "url": "/ref/ls"
+    },
+    {
+      "title": "du",
+      "url": "/ref/du"
+    }
+  ],
+  "skills": [
+    "FHS",
+    "ls",
+    "du",
+    "system directories"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/fs-notes.txt\ntest -f \"$F\" || exit 1\nfor d in /etc /var /home /bin /root; do grep -q \"$d\" \"$F\" || exit 1; done\ngrep -Eqi 'config' \"$F\" &&\ngrep -Eqi 'log' \"$F\" &&\ngrep -Eqi 'binar|command' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "Your notes cover the main filesystem directories.",
+    "failureMessage": "Explain /etc, /var, /home, /bin, and /root. Mention configuration, logs, and binaries."
+  },
+  "hints": [
+    "/etc holds configuration; /var holds variable data such as logs.",
+    "/home contains user home directories and /root is the root user home.",
+    "/bin contains essential command binaries used during boot and repair."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Explain the purpose of /etc, /var, /home, and /bin in the Linux filesystem hierarchy.",
+    "modelAnswer": "/etc stores system-wide configuration files such as /etc/passwd and /etc/fstab. /var stores variable data such as logs in /var/log and mail spools. /home contains user home directories. /bin contains essential user command binaries such as ls and cp."
+  }
+}

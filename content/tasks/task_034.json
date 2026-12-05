@@ -1,0 +1,50 @@
+{
+  "id": "task_034",
+  "courseId": "packages",
+  "title": "Plan Package Install, Update, and Removal",
+  "labType": "design",
+  "labNote": "Installing packages requires network access and a writable system that this browser lab does not provide. The command plan is validated instead.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 10,
+  "description": "apt resolves dependencies and repositories. Write the commands for a safe install, upgrade, removal, and cleanup cycle.",
+  "instructions": [
+    "Create /root/apt-plan.txt.",
+    "Show apt update and apt upgrade -y.",
+    "Show apt install -y tree and apt remove -y tree.",
+    "Show apt autoremove -y and apt-cache policy tree.",
+    "Explain why apt is preferred over dpkg for installing software with dependencies."
+  ],
+  "references": [
+    {
+      "title": "dpkg and apt",
+      "url": "/ref/dpkg-apt"
+    },
+    {
+      "title": "Repositories and dependencies",
+      "url": "/ref/repositories"
+    }
+  ],
+  "skills": [
+    "apt update",
+    "apt install",
+    "apt remove",
+    "dependencies"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/apt-plan.txt\ntest -f \"$F\" || exit 1\nfor k in 'apt update' 'apt install' 'apt remove' 'apt autoremove' 'apt upgrade'; do grep -q \"$k\" \"$F\" || exit 1; done\necho PASS || echo FAIL",
+    "successMessage": "The package plan covers update, install, upgrade, remove, and autoremove.",
+    "failureMessage": "Include apt update, apt install, apt upgrade, apt remove, and apt autoremove in /root/apt-plan.txt."
+  },
+  "hints": [
+    "apt update refreshes repository metadata; it does not upgrade packages.",
+    "apt install resolves dependencies from repositories.",
+    "apt autoremove removes packages that are no longer needed."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Differentiate dpkg and apt. Which one resolves dependencies automatically?",
+    "modelAnswer": "dpkg installs, removes, and queries individual .deb files but does not resolve dependencies. apt works with repositories and resolves dependencies automatically, calling dpkg underneath."
+  }
+}

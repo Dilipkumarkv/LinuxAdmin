@@ -1,0 +1,51 @@
+{
+  "id": "task_026",
+  "courseId": "resource-management",
+  "title": "Add and Manage Swap Space",
+  "labType": "design",
+  "labNote": "The browser VM does not expose a writable swap device. The swap plan is validated as a file; the commands are the ones you would run as root on a real server.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "Swap gives the kernel a place to move inactive pages when memory is tight. Plan a 2 GB swap file and a persistent fstab entry.",
+  "instructions": [
+    "Create /root/swap-plan.md.",
+    "Show fallocate -l 2G /swapfile, chmod 600 /swapfile, mkswap /swapfile, and swapon /swapfile.",
+    "Show the /etc/fstab entry /swapfile none swap sw 0 0.",
+    "Show verification with free -h and swapon --show.",
+    "Explain swapoff and one reason to tune vm.swappiness."
+  ],
+  "references": [
+    {
+      "title": "Swap",
+      "url": "/ref/swap"
+    },
+    {
+      "title": "Memory tools",
+      "url": "/ref/free"
+    }
+  ],
+  "skills": [
+    "swap file",
+    "mkswap",
+    "swapon",
+    "fstab",
+    "swappiness"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/swap-plan.md\ntest -f \"$F\" || exit 1\nfor k in fallocate mkswap swapon /etc/fstab swapoff; do grep -q \"$k\" \"$F\" || exit 1; done\necho PASS || echo FAIL",
+    "successMessage": "The swap plan covers creation, activation, persistence, and removal.",
+    "failureMessage": "Include fallocate, mkswap, swapon, an /etc/fstab entry, and swapoff in /root/swap-plan.md."
+  },
+  "hints": [
+    "Swap files must not be world-readable; use chmod 600.",
+    "mkswap prepares the file before swapon.",
+    "swappiness controls how aggressively the kernel reclaims anonymous pages."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Describe how to create, enable, persist, and disable a 2 GB swap file.",
+    "modelAnswer": "Create it with fallocate -l 2G /swapfile, secure it with chmod 600, format with mkswap, enable with swapon, and add /swapfile none swap sw 0 0 to /etc/fstab. Disable with swapoff /swapfile and remove the fstab line before deleting the file."
+  }
+}

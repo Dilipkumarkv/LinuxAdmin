@@ -1,0 +1,49 @@
+{
+  "id": "task_019",
+  "courseId": "process-management",
+  "title": "Change Process Priority with nice and renice",
+  "labType": "design",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 10,
+  "description": "Nice values range from -20 (highest priority) to 19 (lowest). Start a process with a lower priority and change it while it runs.",
+  "instructions": [
+    "Write /root/nice-report.txt with the command to start a CPU-bound process at nice 10: nice -n 10 sleep 60 &",
+    "Add the ps command that shows the NI column for that PID.",
+    "Add the renice -n 5 -p PID command and the expected before and after NI values.",
+    "Explain why a lower nice value means higher CPU priority."
+  ],
+  "references": [
+    {
+      "title": "Signals and priorities",
+      "url": "/ref/signals"
+    },
+    {
+      "title": "Performance tuning",
+      "url": "/ref/performance"
+    }
+  ],
+  "skills": [
+    "nice",
+    "renice",
+    "ps -o ni",
+    "scheduling priority"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/nice-report.txt\ntest -f \"$F\" &&\ngrep -q '10' \"$F\" &&\ngrep -q '5' \"$F\" &&\ngrep -qi 'sleep' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "Your report records the original and changed nice values.",
+    "failureMessage": "Write the original nice value 10, the new value 5, and the sleep command to /root/nice-report.txt."
+  },
+  "hints": [
+    "nice values range from -20 (highest priority) to 19 (lowest).",
+    "renice changes an already running process; nice sets the value at start.",
+    "On this VM the NI column stays 0 even after renice; that is a sandbox limitation."
+  ],
+  "examQuestion": {
+    "marks": 2,
+    "question": "What is the range of nice values and what does a higher nice value mean?",
+    "modelAnswer": "Nice values range from -20 to 19. A higher nice value means lower scheduling priority; the process is nicer to other processes."
+  },
+  "labNote": "nice and renice report success in this user-mode VM but do not change scheduling priority. Write the plan; the checker validates it."
+}

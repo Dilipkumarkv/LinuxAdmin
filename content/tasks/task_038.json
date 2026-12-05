@@ -1,0 +1,51 @@
+{
+  "id": "task_038",
+  "courseId": "networking-security",
+  "title": "Troubleshoot Connectivity",
+  "labType": "design",
+  "labNote": "The browser VM has no external network, so live ping and traceroute tests are not meaningful. The diagnostic procedure is validated as a written plan.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "A server cannot reach an internal service. Write an ordered troubleshooting plan using the standard tools, from link and address to DNS and the application.",
+  "instructions": [
+    "Create /root/connectivity-plan.md.",
+    "Start with local checks: ip addr, ip route, and cat /etc/resolv.conf.",
+    "Add ping and traceroute tests for reachability.",
+    "Add ss -ltn to confirm the service is listening and a firewall check.",
+    "Add a DNS test using dig or getent hosts, and explain the order in which you would run the checks."
+  ],
+  "references": [
+    {
+      "title": "Networking basics",
+      "url": "/ref/network"
+    },
+    {
+      "title": "IP commands",
+      "url": "/ref/ip"
+    }
+  ],
+  "skills": [
+    "ping",
+    "traceroute",
+    "ss",
+    "ip route",
+    "DNS"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/connectivity-plan.md\ntest -f \"$F\" || exit 1\nfor k in ping traceroute 'ip route' ss 'resolv.conf'; do grep -q \"$k\" \"$F\" || exit 1; done\necho PASS || echo FAIL",
+    "successMessage": "The connectivity plan follows a sensible diagnostic order.",
+    "failureMessage": "Include ping, traceroute, ip route, ss, and resolv.conf in /root/connectivity-plan.md."
+  },
+  "hints": [
+    "Check the interface and address before testing remote hosts.",
+    "Check the route before blaming DNS.",
+    "If the port is closed, check the service and firewall."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "List the steps you would follow to troubleshoot a Linux server that cannot reach another host.",
+    "modelAnswer": "Verify the interface and IP with ip addr, the default route with ip route, and DNS in /etc/resolv.conf. Test the gateway and destination with ping, the path with traceroute, the listening service with ss, and firewall rules. Then inspect application logs."
+  }
+}

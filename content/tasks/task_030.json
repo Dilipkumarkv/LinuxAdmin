@@ -1,0 +1,55 @@
+{
+  "id": "task_030",
+  "courseId": "storage",
+  "title": "Partition and Format a Disk",
+  "labType": "design",
+  "labNote": "The browser VM cannot attach or partition block devices. Write the exact commands you would run on a real server; the checker validates the procedure.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 15,
+  "description": "A database server needs a dedicated data disk. Plan the partition table, filesystem, and mount steps without touching the live disk.",
+  "instructions": [
+    "Create /root/partition-plan.md.",
+    "Show lsblk to identify /dev/sdb.",
+    "Show an fdisk session that creates a primary partition /dev/sdb1, then partprobe.",
+    "Show mkfs.ext4 /dev/sdb1 and blkid /dev/sdb1.",
+    "Show mount /dev/sdb1 /data, an /etc/fstab entry, and df -h to verify."
+  ],
+  "references": [
+    {
+      "title": "Partitions and disks",
+      "url": "/ref/storage"
+    },
+    {
+      "title": "mkfs",
+      "url": "/ref/mkfs"
+    },
+    {
+      "title": "Mounting filesystems",
+      "url": "/ref/mount"
+    }
+  ],
+  "skills": [
+    "lsblk",
+    "fdisk",
+    "partprobe",
+    "mkfs.ext4",
+    "mount"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/partition-plan.md\ntest -f \"$F\" || exit 1\nfor k in lsblk fdisk mkfs.ext4 blkid mount /etc/fstab; do grep -q \"$k\" \"$F\" || exit 1; done\necho PASS || echo FAIL",
+    "successMessage": "The plan covers disk discovery, partitioning, formatting, and mounting.",
+    "failureMessage": "Include lsblk, fdisk, mkfs.ext4, blkid, mount, and /etc/fstab in /root/partition-plan.md."
+  },
+  "hints": [
+    "fdisk uses n to create, p to print, and w to write.",
+    "partprobe tells the kernel to reread the partition table.",
+    "Always verify with lsblk before formatting."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Describe the steps to partition and format a new disk on Linux, including the commands used.",
+    "modelAnswer": "Identify the disk with lsblk, create a partition with fdisk or parted, reload the table with partprobe, format with mkfs.ext4, verify with blkid, create a mount point, mount it, and add a persistent fstab entry."
+  }
+}

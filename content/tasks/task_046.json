@@ -1,0 +1,51 @@
+{
+  "id": "task_046",
+  "courseId": "remote-backup",
+  "title": "Transfer Files Securely with SCP and SFTP",
+  "labType": "design",
+  "labNote": "The browser VM has no remote SSH endpoint. The transfer and access plan is validated as written configuration.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 10,
+  "description": "A remote developer needs project files. Write transfer commands with SCP, SFTP, and rsync, and explain how to restrict access.",
+  "instructions": [
+    "Create /root/transfer-plan.md.",
+    "Show scp for one file and for a directory.",
+    "Show an sftp session with put, get, ls, and bye.",
+    "Show rsync -avz -e ssh for an incremental copy.",
+    "Add a ~/.ssh/config host alias and one restriction such as a dedicated user, chroot, or firewall allowlist."
+  ],
+  "references": [
+    {
+      "title": "SSH keys",
+      "url": "/ref/ssh-keys"
+    },
+    {
+      "title": "SSH",
+      "url": "/ref/ssh"
+    }
+  ],
+  "skills": [
+    "scp",
+    "sftp",
+    "rsync",
+    "SSH config",
+    "access restriction"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/transfer-plan.md\ntest -f \"$F\" &&\ngrep -q 'scp' \"$F\" &&\ngrep -q 'sftp' \"$F\" &&\ngrep -q 'rsync' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "The plan covers SCP, SFTP, rsync, and a restriction.",
+    "failureMessage": "Include scp, sftp, and rsync commands in /root/transfer-plan.md."
+  },
+  "hints": [
+    "scp -r copies a directory recursively.",
+    "sftp is an interactive file-transfer session over SSH.",
+    "rsync only transfers changed blocks."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Compare SCP, SFTP, and rsync for transferring files to a remote server.",
+    "modelAnswer": "SCP copies files over SSH in a simple non-interactive command. SFTP provides an interactive file-transfer session with commands such as put and get. rsync synchronises directories efficiently by transferring only changes and can preserve permissions."
+  }
+}

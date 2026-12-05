@@ -1,42 +1,52 @@
 {
   "id": "task_002",
-  "courseId": "platform-intro",
-  "title": "Understanding the Filesystem",
+  "courseId": "os-intro",
+  "title": "Navigate and Build a Directory Tree",
+  "labType": "terminal",
   "difficulty": "EASY",
-  "estimatedMinutes": 5,
-  "description": "Linux organizes everything as files in a single tree starting at root (/). Let's explore the directory structure.",
+  "estimatedMinutes": 7,
+  "description": "Linux uses one directory tree. Absolute paths start at /, while relative paths start from your current directory. Practise both and build a small lab tree.",
   "instructions": [
-    "Use 'ls /' to see the root directory contents",
-    "Identify key directories: /etc, /home, /root, /var, /bin, /usr",
-    "Use 'ls /etc' to see system configuration files",
-    "Count how many entries are in /etc (hint: ls /etc | wc -l)",
-    "Write the count to /root/answer.txt"
+    "Run pwd and ls / to see where you are and what the root directory contains.",
+    "Create the tree /root/lab1/bin, /root/lab1/etc, /root/lab1/var, and /root/lab1/home with one mkdir -p command.",
+    "Change into /root/lab1 and list it with a relative path: cd /root/lab1 then ls.",
+    "Write the absolute path of the var directory to /root/path-answer.txt."
   ],
   "references": [
-    { "title": "ls", "url": "/ref/ls" },
-    { "title": "wc", "url": "/ref/wc" },
-    { "title": "File paths", "url": "/ref/paths" }
+    {
+      "title": "ls",
+      "url": "/ref/ls"
+    },
+    {
+      "title": "cd",
+      "url": "/ref/cd"
+    },
+    {
+      "title": "mkdir",
+      "url": "/ref/mkdir"
+    }
   ],
-  "skills": ["ls", "wc", "file paths"],
+  "skills": [
+    "ls",
+    "cd",
+    "mkdir",
+    "absolute and relative paths"
+  ],
   "initialState": {},
   "check": {
     "type": "shell",
-    "script": "COUNT=$(ls /etc | wc -l); test \"$(cat /root/answer.txt 2>/dev/null)\" = \"$COUNT\" && echo PASS || echo FAIL",
-    "successMessage": "Correct! /etc has that many configuration entries.",
-    "failureMessage": "Count the entries in /etc again and write the number to /root/answer.txt"
+    "script": "test -d /root/lab1/bin && test -d /root/lab1/etc && test -d /root/lab1/var && test -d /root/lab1/home &&\ntest \"$(cat /root/path-answer.txt 2>/dev/null)\" = \"/root/lab1/var\" &&\necho PASS || echo FAIL",
+    "successMessage": "Correct. The directory tree and absolute path are right.",
+    "failureMessage": "Create all four directories under /root/lab1 and write /root/lab1/var to /root/path-answer.txt."
   },
   "hints": [
-    "ls /etc lists all files in /etc",
-    "wc -l counts lines",
-    "Combine them: ls /etc | wc -l"
+    "mkdir -p creates parent directories and does not fail if they exist.",
+    "An absolute path begins with /.",
+    "The var directory is /root/lab1/var."
   ],
-  "aiContext": {
-    "allowedCommands": ["ls", "wc", "echo", "cat"],
-    "blockedCommands": []
-  },
   "examQuestion": {
     "marks": 2,
-    "question": "What is the purpose of the /etc directory in Linux?",
-    "modelAnswer": "/etc contains system-wide configuration files. Examples: /etc/passwd (user accounts), /etc/hostname (system name), /etc/fstab (filesystem mount table)."
+    "question": "What is the difference between an absolute path and a relative path? Give one example of each.",
+    "modelAnswer": "An absolute path starts at the root, for example /etc/passwd, and works from any directory. A relative path depends on the current directory, for example passwd while inside /etc."
   }
 }

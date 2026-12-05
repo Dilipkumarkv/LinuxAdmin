@@ -1,44 +1,49 @@
 {
   "id": "task_014",
-  "courseId": "linux-fundamentals",
-  "title": "Manage Kernel Modules",
+  "courseId": "users-groups",
+  "title": "Passwords and Password Aging",
+  "labType": "terminal",
   "difficulty": "MEDIUM",
   "estimatedMinutes": 10,
-  "description": "Kernel modules are pieces of code that can be loaded and unloaded into the kernel upon demand. They extend the functionality of the kernel without requiring a reboot. Let's practice managing kernel modules.",
+  "description": "Password policy is part of access control. Set a lab password without an interactive prompt and enforce minimum, maximum, and warning ages.",
   "instructions": [
-    "List currently loaded modules with 'lsmod'",
-    "Find a specific module (e.g., 'virtio_net') with 'lsmod | grep virtio'",
-    "Get information about a module with 'modinfo virtio_net'",
-    "Load a module with 'modprobe <module_name>' (try a safe one like 'loop')",
-    "Verify it's loaded with 'lsmod | grep loop'",
-    "Unload it with 'modprobe -r loop'",
-    "Write the command to list loaded modules to /root/answer.txt"
+    "Make sure alice exists (create her if needed).",
+    "Set a lab password non-interactively: echo \"alice:ChangeMe!2026\" | chpasswd.",
+    "Set aging with chage -m 7 -M 90 -W 14 alice.",
+    "Inspect the result with chage -l alice and grep alice /etc/shadow.",
+    "Write the minimum, maximum, and warning values to /root/password-policy.txt."
   ],
   "references": [
-    { "title": "lsmod", "url": "/ref/lsmod" },
-    { "title": "modprobe", "url": "/ref/modprobe" },
-    { "title": "modinfo", "url": "/ref/modinfo" }
+    {
+      "title": "Users and groups",
+      "url": "/ref/users"
+    },
+    {
+      "title": "chage",
+      "url": "/ref/chage"
+    }
   ],
-  "skills": ["lsmod", "modprobe", "modinfo", "kernel modules"],
+  "skills": [
+    "passwd",
+    "chpasswd",
+    "chage",
+    "/etc/shadow"
+  ],
   "initialState": {},
   "check": {
     "type": "shell",
-    "script": "test \"$(cat /root/answer.txt 2>/dev/null)\" = \"lsmod\" && echo PASS || echo FAIL",
-    "successMessage": "Correct! 'lsmod' lists all loaded kernel modules.",
-    "failureMessage": "The command to list loaded modules is 'lsmod'. Write it to /root/answer.txt"
+    "script": "test \"$(awk -F: '$1==\"alice\"{print $4}' /etc/shadow 2>/dev/null)\" = 7 &&\ntest \"$(awk -F: '$1==\"alice\"{print $5}' /etc/shadow 2>/dev/null)\" = 90 &&\ntest \"$(awk -F: '$1==\"alice\"{print $6}' /etc/shadow 2>/dev/null)\" = 14 &&\ngrep -q '90' /root/password-policy.txt &&\necho PASS || echo FAIL",
+    "successMessage": "Alice has the required minimum, maximum, and warning ages.",
+    "failureMessage": "Use chage -m 7 -M 90 -W 14 alice and record the values in /root/password-policy.txt."
   },
   "hints": [
-    "lsmod shows all currently loaded modules",
-    "modinfo gives detailed information about a module",
-    "modprobe loads, modprobe -r unloads modules"
+    "chpasswd reads user:password pairs from standard input.",
+    "chage -m is minimum days, -M is maximum days, -W is warning days.",
+    "The shadow fields are: min=4, max=5, warn=6."
   ],
-  "aiContext": {
-    "allowedCommands": ["lsmod", "modinfo", "modprobe", "grep", "echo", "cat"],
-    "blockedCommands": []
-  },
   "examQuestion": {
     "marks": 5,
-    "question": "Explain the difference between lsmod, modinfo, and modprobe commands. When would you use each?",
-    "modelAnswer": "lsmod — lists currently loaded kernel modules (reads /proc/modules). modinfo — displays detailed information about a module (author, description, license, parameters, dependencies). modprobe — intelligently loads/unloads modules and handles dependencies (use modprobe module_name to load, modprobe -r module_name to unload)."
+    "question": "Explain password aging fields in /etc/shadow and give a chage command that enforces a 90-day maximum and 7-day minimum.",
+    "modelAnswer": "The shadow fields include last change, minimum days, maximum days, warning days, inactivity, and expiry. chage -m 7 -M 90 -W 14 alice enforces the policy and warns 14 days before expiry."
   }
 }

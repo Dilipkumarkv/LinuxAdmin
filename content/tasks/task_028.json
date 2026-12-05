@@ -1,0 +1,52 @@
+{
+  "id": "task_028",
+  "courseId": "resource-management",
+  "title": "Write a Performance Optimization Report",
+  "labType": "terminal",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 15,
+  "description": "A web application feels slow. Collect evidence and write three concrete recommendations instead of guessing.",
+  "instructions": [
+    "Collect df -h > /root/df.txt, free -m > /root/free-report.txt, and ps aux --sort=-%cpu | head > /root/top-cpu.txt.",
+    "Read the outputs.",
+    "Create /root/perf-report.md with three recommendations: one about swap or memory, one about process priority, and one about disk cleanup or capacity.",
+    "Quote at least one real value from your commands as evidence."
+  ],
+  "references": [
+    {
+      "title": "Performance tuning",
+      "url": "/ref/performance"
+    },
+    {
+      "title": "Memory tools",
+      "url": "/ref/free"
+    },
+    {
+      "title": "df",
+      "url": "/ref/df"
+    }
+  ],
+  "skills": [
+    "df",
+    "free",
+    "ps",
+    "performance reporting"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/perf-report.md\ntest -f \"$F\" &&\ngrep -qi 'swap' \"$F\" &&\ngrep -Eqi 'nice|priority' \"$F\" &&\ngrep -Eqi 'disk|clean' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "The report contains three evidence-based recommendations.",
+    "failureMessage": "Include a swap/memory recommendation, a nice/priority recommendation, and a disk recommendation in /root/perf-report.md."
+  },
+  "hints": [
+    "Use free -m to see whether swap is being used.",
+    "Use renice to lower the priority of a non-critical CPU user.",
+    "Use df -h and du -sh to find capacity problems."
+  ],
+  "examQuestion": {
+    "marks": 10,
+    "question": "A web server is slow. Explain how you would collect evidence and choose between CPU, memory, disk, and network tuning.",
+    "modelAnswer": "Establish a baseline with uptime, free, vmstat, iostat, df, ss, and top/ps. Identify the saturated resource, correlate it with application logs and recent changes, then apply the least risky fix: renice or limit a noisy process, add swap or memory, clean or expand disk, or investigate network latency. Re-measure after each change."
+  }
+}

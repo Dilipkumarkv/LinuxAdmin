@@ -1,0 +1,45 @@
+{
+  "id": "task_024",
+  "courseId": "scheduling-ipc",
+  "title": "Inter-Process Communication with a Named Pipe",
+  "labType": "design",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 10,
+  "description": "A named pipe (FIFO) lets unrelated processes exchange data through the filesystem. Create one and send a message through it.",
+  "instructions": [
+    "Create the FIFO: mkfifo /root/logpipe.",
+    "Confirm its type with ls -l /root/logpipe and test -p /root/logpipe.",
+    "Write /root/ipc-notes.txt explaining an unnamed pipe, a named pipe (FIFO), a message queue, and shared memory, with one command or API example for each.",
+    "Note why the browser VM cannot demonstrate a cross-process FIFO transfer."
+  ],
+  "references": [
+    {
+      "title": "IPC",
+      "url": "/ref/ipc"
+    }
+  ],
+  "skills": [
+    "mkfifo",
+    "named pipe",
+    "IPC",
+    "redirection"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "test -p /root/logpipe &&\ngrep -Eqi 'pipe|FIFO' /root/ipc-notes.txt &&\ngrep -Eqi 'message queue' /root/ipc-notes.txt &&\ngrep -Eqi 'shared memory' /root/ipc-notes.txt &&\necho PASS || echo FAIL",
+    "successMessage": "The FIFO exists and the IPC mechanisms are explained.",
+    "failureMessage": "Create /root/logpipe with mkfifo and explain pipes, FIFOs, message queues, and shared memory in /root/ipc-notes.txt."
+  },
+  "hints": [
+    "mkfifo creates a named pipe that appears as a file of type p.",
+    "An unnamed pipe connects two commands, for example ls | grep txt.",
+    "Message queues and shared memory are System V/POSIX IPC mechanisms used by larger programs."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Explain four IPC mechanisms available on Linux and give a use case for a named pipe.",
+    "modelAnswer": "Pipes pass a byte stream between related processes; named pipes (FIFOs) do the same through a filesystem path; message queues exchange discrete messages; shared memory maps a common region for fast data sharing; semaphores synchronise access. A named pipe can feed log lines from a producer to a separate monitoring process."
+  },
+  "labNote": "mkfifo works, but reading and writing a FIFO across processes hangs in this user-mode VM. Create the FIFO and write the IPC explanation; the checker validates both."
+}

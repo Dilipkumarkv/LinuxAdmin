@@ -1,0 +1,51 @@
+{
+  "id": "task_052",
+  "courseId": "monitoring-hardening",
+  "title": "Harden with SELinux/AppArmor and Audit",
+  "labType": "design",
+  "labNote": "SELinux, AppArmor, and auditd are not active in the browser VM. The checklist is validated as a written plan.",
+  "difficulty": "HARD",
+  "estimatedMinutes": 15,
+  "description": "Mandatory access control confines services even after they are compromised. Write a hardening checklist covering AppArmor/SELinux, auditing, and verification.",
+  "instructions": [
+    "Create /root/hardening.md.",
+    "Include AppArmor commands aa-status and aa-enforce.",
+    "Include SELinux commands getenforce, semanage boolean, and setsebool -P.",
+    "Include audit rules with auditctl -w and search with ausearch.",
+    "Add a verification section that checks firewall rules, Fail2Ban status, listening ports, and recent logins."
+  ],
+  "references": [
+    {
+      "title": "SELinux and AppArmor",
+      "url": "/ref/selinux-apparmor"
+    },
+    {
+      "title": "Security auditing",
+      "url": "/ref/security-audit"
+    }
+  ],
+  "skills": [
+    "SELinux",
+    "AppArmor",
+    "auditctl",
+    "ausearch",
+    "hardening"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/hardening.md\ntest -f \"$F\" &&\ngrep -q 'aa-status' \"$F\" &&\ngrep -Eq 'semanage|setsebool' \"$F\" &&\ngrep -q 'auditctl' \"$F\" &&\ngrep -q 'ausearch' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "The hardening checklist covers both MAC frameworks and auditing.",
+    "failureMessage": "Include aa-status, semanage or setsebool, auditctl, and ausearch in /root/hardening.md."
+  },
+  "hints": [
+    "AppArmor profiles are per-program paths; SELinux uses labels and booleans.",
+    "auditctl -w watches a path; ausearch queries events.",
+    "Verify with ss, firewall-cmd/ufw status, and last."
+  ],
+  "examQuestion": {
+    "marks": 10,
+    "question": "Compare SELinux and AppArmor, and explain how auditd supports a security-hardening programme.",
+    "modelAnswer": "SELinux applies labels and type enforcement to all subjects and objects; AppArmor applies path-based profiles to individual programs. auditd records system calls and security events, allowing administrators to detect policy violations and unauthorized changes."
+  }
+}

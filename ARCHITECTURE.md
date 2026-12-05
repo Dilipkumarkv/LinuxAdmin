@@ -1,629 +1,132 @@
-# Architecture Deep Dive
+# Architecture
 
-> Technical reference for contributors and maintainers
+LinuxAdmin is a static Svelte 4 application. Everything except the CheerpX runtime and disk image is served from GitHub Pages.
 
----
-
-## System Overview
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        BROWSER (Student)                            │
-├─────────────────────────────────────────────────────────────────────┤
-│  ┌──────────────┐  ┌─────────────┐  ┌─────────────┐  ┌──────────┐  │
-│  │   Svelte     │  │   Dexie.js  │  │  WebVM      │  │  AI      │  │
-│  │   App        │◀▶│  (IndexedDB)│  │  (WASM VM)  │  │  Client  │  │
-│  └──────────────┘  └─────────────┘  └──────┬──────┘  └──────────┘  │
-│         ▲                    ▲              │             ▲         │
-│         │                    │              │             │         │
-│         ▼                    ▼              ▼             ▼         │
-│  ┌──────────────────────────────────────────────────────────────┐  │
-│  │                    SERVICE WORKER (PWA)                       │  │
-│  │  Caches: App shell, content JSON, references, WASM binaries  │  │
-│  └──────────────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────────┘
-                            ▲
-                            │ HTTPS (Static files)
-                            ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                    GITHUB PAGES / CLOUDFLARE PAGES                  │
-│  Serves: index.html, JS/CSS bundles, content/*.json, *.md, wasm/   │
-└─────────────────────────────────────────────────────────────────────┘
-                            ▲
-                            │ API calls (AI only)
-                            ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                  CLOUDFLARE WORKER (AI Proxy)                       │
-│  • Hides API keys • Handles CORS • Rate limits per IP • Free tier  │
-└─────────────────────────────────────────────────────────────────────┘
+```text
+Browser
+├── Svelte app (HTML, CSS, JS from GitHub Pages)
+│   ├── Task and reference content bundled by Vite
+│   ├── Dexie / IndexedDB for progress, history, settings
+│   └── xterm.js terminal
+├── COI service worker
+│   ├── COOP/COEP/CORP headers
+│   ├── CSP and security headers on HTML
+│   └── stale-PWA cache cleanup handoff
+└── CheerpX (loaded from cxrtnc.leaningtech.com)
+    ├── Debian user-mode Linux
+    ├── CloudDevice root filesystem (wss://disks.webvm.io)
+    ├── IDBDevice overlay (IndexedDB)
+    └── /dev and /proc mounts
 ```
 
----
-
-## Core Modules
-
-### 1. WebVM Integration (`src/lib/webvm.ts`)
-
-**Responsibilities:**
-- Initialize WebVM instance (singleton)
-- Provide `runCommand()`, `runShellScript()` APIs
-- Manage VM snapshots for task isolation
-- Handle file I/O (read/write) inside VM
-
-**Key Design Decisions:**
-- **Singleton pattern**: One VM per browser tab, persisted in module scope
-- **Lazy initialization**: VM starts only when terminal component mounts
-- **Memory limit**: 256MB default (configurable), 128MB for low-end devices
-- **Persistence**: WebVM's IndexedDB-backed filesystem survives reloads
-- **Setup scripts over snapshots**: Version-controlled, portable, no binary blobs
-
-**API:**
-```typescript
-await initializeVM(memoryMB?: number)  // Returns when VM ready
-runCommand(cmd: string, args: string[], options?: {timeout, cwd})
-runShellScript(script: string, options?)
-writeFile(path: string, content: string)
-readFile(path: string)
-fileExists(path: string)
-saveSnapshot(name: string) / loadSnapshot(name: string)
-```
-
-**Error Handling:**
-- Timeout: 30s default, configurable
-- VM not ready: Throws descriptive error
-- Network: WebVM handles internally (virtio-net)
-
----
-
-### 2. Task Checking Engine (`src/lib/checker.ts`)
-
-**Architecture: Strategy Pattern**
-
-```typescript
-type CheckType = 'shell' | 'file-exists' | 'file-content' 
-               | 'service-running' | 'port-listening' | 'custom';
-
-interface CheckConfig {
-  type: CheckType;
-  // type-specific fields...
-}
-
-async function runCheck(config: CheckConfig): Promise<CheckResult>
-```
-
-**Check Types Implementation:**
-
-| Type | Implementation | Use Case |
-|------|----------------|----------|
-| `shell` | `runShellScript()` → check stdout for `PASS` | Complex multi-step validation |
-| `file-exists` | `fileExists(path)` | Simple presence checks |
-| `file-content` | `readFile()` → regex match | Exact content validation |
-| `service-running` | `systemctl is-active <svc>` | Service management tasks |
-| `port-listening` | `ss -tln \| grep :<port>` | Network/server tasks |
-| `custom` | Async function receiving VM instance | Arbitrary logic |
-
-**Extending with Custom Checks:**
-```json
-{
-  "check": {
-    "type": "custom",
-    "customCheck": "async (vm) => { const r = await vm.runCommand('sh', ['-c', 'custom logic']); return { pass: r.exitCode === 0, message: 'Custom result' }; }"
-  }
-}
-```
-*Note: Custom checks in JSON require `eval()` or Function constructor — use with caution. Prefer shell checks.*
-
----
-
-### 3. State Management (`src/lib/db.ts`)
-
-**Dexie.js Schema (v1):**
-
-```typescript
-db.version(1).stores({
-  progress: '++id, courseId, taskId, status, startedAt, completedAt',
-  terminalHistory: '++id, taskId, timestamp',
-  settings: 'key',
-  aiUsage: '++id, date, timestamp, taskId'
-});
-```
-
-**Tables:**
-
-| Table | Purpose | Key Fields |
-|-------|---------|------------|
-| `progress` | Task completion state | `courseId`, `taskId`, `status`, `attempts`, `timeSpent` |
-| `terminalHistory` | Command replay for AI context | `taskId`, `command`, `output`, `exitCode`, `cwd` |
-| `settings` | User preferences | `key` (currentCourse, currentTask, theme, **locale**) |
-| `aiUsage` | Rate limiting & analytics | `date`, `tokensUsed`, `model`, `taskId` |
-
-**Data Flow:**
-```
-User Action → Terminal → onCommand() → recordTerminalHistory()
-                     ↓
-              Check Button → runCheck() → updateProgress()
-                     ↓
-              Export → exportAllData() → JSON download
-                     ↓
-              Import → importAllData() → Transaction bulkPut
-```
-
-**Offline-First:** All writes local. Sync (future) would push to backend.
-
----
-
-### 4. Internationalization (`src/lib/i18n.ts`)
-
-**Architecture: Lightweight, Zero-Dependency**
-
-```typescript
-export type Locale = 'en' | 'kn';
-
-export const translations: Record<Locale, Record<string, string>> = {
-  en: { 'task.check': 'Check Solution', ... },
-  kn: { 'task.check': 'ಪರಿಹಾರ ಪರಿಶೀಲಿಸಿ', ... }
-};
-
-let currentLocale: Locale = 'en';
-
-export function setLocale(locale: Locale): void {
-  currentLocale = locale;
-  localStorage.setItem('linuxadmin_locale', locale);
-}
-
-export function getLocale(): Locale { ... }
-
-export function t(key: string, params?: Record<string, string>): string { ... }
-```
-
-**Design Principles:**
-
-| Principle | Implementation |
-|-----------|----------------|
-| **Zero dependencies** | Pure TypeScript, no i18n library |
-| **Technical terms stay English** | `whoami`, `ls`, `chmod`, `/etc`, `systemctl` |
-| **LocalStorage persistence** | Survives browser restarts |
-| **Fallback to English** | Missing keys → English |
-| **Simple interpolation** | `t('key', { var: 'value' })` |
-
-**Locale Switcher Component:**
-```svelte
-<!-- LanguageSwitcher.svelte -->
-<select bind:value={currentLocale} onchange={() => setLocale(e.target.value)}>
-  <option value="en">English</option>
-  <option value="kn">ಕನ್ನಡ</option>
-</select>
-```
-
-**Translation Coverage:**
-
-| Category | Keys | Status |
-|----------|------|--------|
-| App (loading, errors) | 6 | ✅ |
-| Navigation | 6 | ✅ |
-| Progress Sidebar | 5 | ✅ |
-| Task Panel | 18 | ✅ |
-| Terminal | 2 | ✅ |
-| Reference Panel | 5 | ✅ |
-| AI Assistant | 8 | ✅ |
-| Difficulty/Time | 5 | ✅ |
-| Commands (technical) | 24 | ✅ (English) |
-| File Paths | 6 | ✅ (English) |
-| **Total** | **~85** | ✅ |
-
----
-
-### 5. AI Assistant (`src/lib/ai.ts`)
-
-**Architecture: Client → Worker Proxy → Provider**
-
-```
-Student Browser                    Cloudflare Worker              Provider API
-─────────────────                  ─────────────────             ─────────────
-getHint() ──────────────────────▶  /api/ai  ──────────────────▶  GitHub Models
-  ▲                                 │                              (GPT-4o-mini)
-  │                                 │ Rate limit                  │
-  │  { hint } ◀─────────────────────┘  (per IP)                  │
-  │                                                               │
-  └──── localStorage token bucket (50/day) ──────────────────────┘
-```
-
-**Prompt Engineering:**
-
-```typescript
-const SYSTEM_PROMPT = `
-You are a Linux teaching assistant for diploma students in Karnataka.
-Your role: Give ONE concrete hint — the next command or concept to try.
-NEVER give the full solution, never write the answer file for them.
-Speak in simple English. Use Kannada terms in parentheses where helpful.
-Keep responses under 3 sentences.
-Focus on guiding, not solving.`;
-```
-
-**Context Injection:**
-- Last 20 terminal commands + outputs
-- Current task description
-- Allowed commands for task
-- Current working directory
-
-**Rate Limiting:**
-- **Client-side**: localStorage token bucket (50 requests/day)
-- **Worker-side**: KV-based per IP (100 req/hour)
-- **Provider-side**: GitHub Models free tier limits
-
----
-
-### 6. Content System
-
-**File-Based, Git-Tracked:**
-
-```
-content/
-├── courses/           # Course registry (src/lib/courses.ts imports)
-│   └── *.json         # Not used — courses defined in TS for type safety
-├── tasks/
-│   └── task_XXX.json  # Loaded dynamically by ID
-└── references/
-    └── *.md           # Frontmatter + Markdown, rendered by marked.js
-```
-
-**Loading Strategy:**
-- Courses: Bundled in `src/lib/courses.ts` (compile-time)
-- Tasks: Dynamic `fetch(`/content/tasks/${taskId}.json`)` on selection
-- References: Dynamic fetch on click, cached in component state
-
-**Advantages:**
-- Content changes = Git history
-- No CMS, no database
-- Easy to review in PRs
-- Works offline (cached by SW)
-
----
-
-### 7. PWA / Service Worker
-
-**Generated by `vite-plugin-pwa`:**
-
-```typescript
-// vite.config.ts
-VitePWA({
-  registerType: 'autoUpdate',
-  manifest: { /* ... */ },
-  workbox: {
-    globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm,json,md}'],
-    maximumFileSizeToCacheInBytes: 50 * 1024 * 1024
-  }
-})
-```
-
-**Caching Strategy:**
-- **App shell** (HTML, JS, CSS): Cache First
-- **Content** (tasks, references): Stale While Revalidate
-- **WASM binaries**: Cache First (large, immutable)
-- **API calls** (AI): Network Only (not cached)
-
-**Offline Capability:**
-- Full app works after first load
-- Progress saved to IndexedDB
-- AI unavailable offline (shows friendly message)
-- Export/Import works offline
-
----
-
-## Data Flow Diagrams
-
-### Task Initialization
-
-```
-selectTask(taskId)
-       │
-       ▼
-fetch(`/content/tasks/${taskId}.json`)
-       │
-       ▼
-TaskPanel receives task object
-       │
-       ├─▶ Terminal: task.initialState.commands → run each
-       │
-       ├─▶ VM: task.initialState.files → writeFile() each
-       │
-       └─▶ UI: Render instructions, references, hints
-```
-
-### Check Solution
-
-```
-User clicks "Check Solution"
-       │
-       ▼
-TaskPanel.handleCheck()
-       │
-       ▼
-runCheck(task.check)  [from checker.ts]
-       │
-       ├─▶ shell: runShellScript() in VM
-       ├─▶ file-exists: fileExists() in VM
-       ├─▶ file-content: readFile() + regex
-       ├─▶ service-running: systemctl is-active
-       ├─▶ port-listening: ss -tln | grep
-       └─▶ custom: customCheck(vm)
-       │
-       ▼
-CheckResult { pass, message, details }
-       │
-       ├─▶ pass: updateProgress(status: 'completed') → onComplete() → next task
-       └─▶ fail: updateProgress(status: 'failed', attempts++)
-```
-
-### AI Hint Request
-
-```
-User types in AI chat → sendMessage()
-       │
-       ▼
-getTerminalHistory(taskId, 20)
-       │
-       ▼
-getHint({ taskDescription, allowedCommands, history, cwd })
-       │
-       ▼
-canUseAI() → check localStorage token bucket
-       │
-       ▼
-fetch('/api/ai', { messages: [system, user] })
-       │
-       ▼
-Cloudflare Worker → GitHub Models API
-       │
-       ▼
-Response → recordAIUsage() → return hint
-       │
-       ▼
-AIAssistant renders hint
-```
-
----
-
-## Performance Considerations
-
-### Bundle Size Targets
-
-| Asset | Target | Actual (est.) |
-|-------|--------|---------------|
-| JS (gzipped) | < 100KB | ~80KB |
-| CSS (gzipped) | < 10KB | ~5KB |
-| WebVM WASM | ~15MB | ~15MB (streamed) |
-| First Load | < 5s (4G) | ~3s |
-| Subsequent Load | < 1s | ~500ms (SW) |
-
-### Optimizations Implemented
-
-1. **Code Splitting**: `manualChunks` for `webvm` and `xterm` (lazy loaded)
-2. **WASM Streaming**: `WebVM` uses `WebAssembly.instantiateStreaming()`
-3. **Lazy Terminal**: Terminal component only mounts when tab visible
-4. **Reference Panel**: Loads MD on demand, not at startup
-5. **IndexedDB**: Dexie uses native promises, batched writes
-6. **i18n**: Translations bundled (~10KB), no runtime loading
-
-### Low-End Device Strategy
-
-```typescript
-// In webvm.ts
-const MEMORY_MB = isLowEndDevice() ? 128 : 256;
-
-function isLowEndDevice() {
-  return navigator.deviceMemory && navigator.deviceMemory < 4;
-}
-```
-
----
-
-## Security Model
-
-### Threat Model
-
-| Threat | Mitigation |
-|--------|------------|
-| Student accesses other students' data | Impossible — all data in local IndexedDB |
-| Malicious task script escapes VM | WebVM sandbox — no host access, no network to localhost |
-| AI prompt injection | System prompt hardcoded, user input sanitized |
-| API key exposure | Keys only in Cloudflare Worker secrets, never in frontend |
-| Progress tampering | Teacher sees exported JSON — can verify against own records |
-
-### Content Security Policy
-
-```html
-<meta http-equiv="Content-Security-Policy" content="
-  default-src 'self';
-  script-src 'self' 'wasm-unsafe-eval';
-  worker-src 'self' blob:;
-  connect-src 'self' https://api.githubcopilot.com https://*.cloudflareworkers.com;
-  style-src 'self' 'unsafe-inline';
-">
-```
-
-- `'wasm-unsafe-eval'` required for WebVM JIT
-- Worker proxy isolates provider APIs
-- No inline scripts except Svelte runtime
-
----
-
-## Extensibility Points
-
-### Adding New Check Types
-
-1. Add type to `CheckType` union in `checker.ts`
-2. Add case in `runCheck()` switch
-3. Export helper function for task authors
-
-### Adding New AI Providers
-
-1. Add provider config in `ai.ts`
-2. Implement `fetch` call with provider-specific format
-3. Update Cloudflare Worker to route to new provider
-
-### Adding New Reference Formats
-
-1. Add parser in `ReferencePanel.svelte` (currently `marked`)
-2. Support AsciiDoc, reStructuredText, etc.
-
-### Adding New Locales
-
-1. Add locale to `Locale` type in `i18n.ts`
-2. Add translation object to `translations`
-3. Add option to `LanguageSwitcher.svelte`
-3. Run `npm run check` to verify all keys exist
-
-### Teacher Dashboard Extensions
-
-- Real-time sync via Supabase (free tier)
-- Class roster management
-- Automated grading webhook
-
----
-
-## Monitoring & Analytics (Privacy-First)
-
-**No tracking by default.** Optional opt-in:
-
-```typescript
-// In settings
-await setSetting('analytics', true);
-
-// Events (if enabled)
-analytics('task_started', { courseId, taskId });
-analytics('task_completed', { courseId, taskId, timeSpent, attempts });
-analytics('ai_hint_requested', { taskId, hintIndex });
-```
-
-Data stored locally, exported with progress JSON. No external analytics.
-
----
-
-## Future Architecture Considerations
-
-| Feature | Approach | Effort |
-|---------|----------|--------|
-| **Multi-user VM** | WebRTC mesh or centralized relay | High |
-| **Real-time collaboration** | Yjs + WebRTC / Supabase Realtime | Medium |
-| **Autograding webhook** | Teacher configures endpoint, receives JSON on completion | Low |
-| **LMS Integration** | LTI 1.3 launch, grade passback | Medium |
-| **Mobile App** | Capacitor wrapper, same codebase | Low |
-| **VS Code Extension** | Connect to student VM via WebSocket | Medium |
-
----
-
-## Debugging Guide
-
-### Common Issues
-
-**WebVM won't start:**
-- Check browser console for WASM errors
-- Verify `public/wasm/` files exist and are served with correct MIME type
-- Try `npm run dev` — Vite serves WASM correctly
-
-**Check fails incorrectly:**
-- Open browser DevTools → Console
-- Run check script manually in terminal: `sh -c 'your script'`
-- Verify VM state with `ls`, `cat`, `systemctl`
-
-**AI not working:**
-- Check Network tab for `/api/ai` request
-- Verify Cloudflare Worker logs
-- Check GitHub PAT permissions (models:read)
-
-**Progress not saving:**
-- Check IndexedDB in DevTools → Application → IndexedDB
-- Verify Dexie version matches schema
-- Try `await db.delete()` to reset
-
-**i18n not switching:**
-- Check localStorage for `linuxadmin_locale`
-- Verify translation keys exist in both locales
-- Check browser console for missing key warnings
-
----
-
-## Performance Profiling
+There is no application server, API route, authentication service, database server, or AI proxy.
+
+## Runtime flow
+
+1. `index.html` loads `src/main.ts`.
+2. `main.ts` registers `public/coi-serviceworker.js` if the page is not already cross-origin isolated. The worker claims the page and injects COOP/COEP, so the page reloads once.
+3. On the isolated page, `initializeVM()` loads CheerpX, creates the cloud disk and IndexedDB overlay, and mounts `/dev` and `/proc`.
+4. `App.svelte` loads the saved course/task from IndexedDB, falling back to Week 1.
+5. `Terminal.svelte` renders xterm.js and implements the line editor, including history, editing keys, multi-line `>` continuation for heredocs and shell blocks, and paste handling. It calls `webvm.ts` to run commands.
+6. When a task is opened, `Terminal.svelte` writes `initialState.files` and runs `initialState.commands` inside the VM.
+7. `TaskPanel.svelte` runs `check` through `checker.ts`, records the result in Dexie, and keeps the student on the completed lab.
+8. `ReferencePanel.svelte` resolves `/ref/<slug>` against the Markdown bundled by `content.ts`, strips front matter, sanitises with DOMPurify, and renders it.
+
+## Content pipeline
+
+`content/tasks/*.json` and `content/references/*.md` are imported by `src/lib/content.ts` with `import.meta.glob(..., { eager: true })` (references use `?raw`). They end up in the JavaScript bundle, so no runtime fetch and no base-path bug.
+
+`scripts/compile-tasks.js` runs from `prebuild` and enforces the content invariants:
+
+- exactly 13 weeks and 4 labs per week,
+- every task ID listed in `src/lib/courses.ts` exists as a JSON file,
+- every task JSON is listed exactly once,
+- `courseId` matches the listing course,
+- every reference resolves to a Markdown file,
+- design labs have a `labNote`,
+- shell checks print `PASS`/`FAIL`,
+- AI fields are rejected.
+
+The build fails before Vite runs if any invariant is broken.
+
+## Module responsibilities
+
+| Module | Responsibility |
+|--------|----------------|
+| `src/main.ts` | Mount the app, register the isolation worker, warm the VM |
+| `src/App.svelte` | Course/task selection, layout, progress export/import |
+| `src/components/Terminal.svelte` | xterm.js, line editing and multi-line input, task initialisation, command dispatch |
+| `src/components/TaskPanel.svelte` | Instructions, check button/result, hints, exam question |
+| `src/components/ReferencePanel.svelte` | Bundled Markdown references |
+| `src/components/ProgressSidebar.svelte` | Week and lab navigation, completion state |
+| `src/lib/webvm.ts` | CheerpX lifecycle, serialised command execution, timeouts, overlay reset |
+| `src/lib/checker.ts` | `shell`, `file-exists`, and `file-content` checks |
+| `src/lib/content.ts` | Build-time task/reference maps and `/ref/` resolution |
+| `src/lib/courses.ts` | Course types, 13-week map, task IDs, outcomes |
+| `src/lib/db.ts` | Dexie schema and progress/history/settings helpers |
+| `src/lib/markdown.ts` | marked + DOMPurify rendering, front-matter stripping |
+| `src/lib/i18n.ts` | English UI strings |
+
+## Why CheerpX instead of WebVM
+
+The project previously used WebVM/Alpine and a large local WASM payload. CheerpX provides a Debian userland through a cloud disk with an IndexedDB overlay, which is simpler to deploy on GitHub Pages. The trade-offs are:
+
+- the first boot downloads the root filesystem,
+- an internet connection is required,
+- the VM is user-mode: no systemd, kernel modules, block devices, or privileged networking.
+
+Those limits are why the curriculum includes design labs instead of pretending every server topic can run in the browser.
+
+## Why the COI worker is required
+
+CheerpX uses `SharedArrayBuffer`, which browsers only expose to cross-origin-isolated pages. GitHub Pages cannot set response headers, so the service worker re-issues same-origin responses with COOP/COEP. It also adds a CSP that allowlists the CheerpX runtime and disk endpoints.
+
+Important consequences:
+
+- If the worker fails to register, the terminal cannot start.
+- If the CSP omits a CheerpX endpoint, the VM fails with a console CSP error.
+- `public/sw.js` exists only to clean caches from an older PWA deployment at the same scope. It is replaced by the COI worker.
+
+## Data and privacy
+
+- Progress, terminal history, and settings live in IndexedDB (`LinuxAdminDB`).
+- Export writes a JSON file locally.
+- Import reads a local JSON file into IndexedDB.
+- Nothing is sent to an application server.
+- The terminal has no host filesystem access; commands run inside the browser VM.
+- Markdown is sanitised before rendering.
+
+## Deployment
+
+`.github/workflows/deploy.yml` runs on pushes to `main`:
+
+1. `npm ci`
+2. `npm run build` (includes content validation)
+3. upload `dist`
+4. deploy with GitHub Pages
+
+Pages must use **GitHub Actions** as the source. The Vite `base` is `/LinuxAdmin/`; change it if the repository is renamed.
+
+## Testing
+
+There is no browser-based end-to-end test suite. Before deploying:
 
 ```bash
-# Build with analysis
-npm run build -- --mode analyze
-
-# Lighthouse CI
-npx lighthouse http://localhost:5173 --output=html
-
-# Bundle analyzer
-npx vite-bundle-analyzer dist
+npm run task:compile
+npm run check
+npm run build
+npm run preview
 ```
 
-Key metrics to watch:
-- Time to Interactive (TTI) < 3s
-- WebVM init < 2s
-- First check response < 500ms
-- Language switch < 100ms
+Then verify manually at `http://localhost:4173/LinuxAdmin/`:
 
----
+- the terminal reports the VM is ready,
+- a simple command runs (`echo hello`),
+- a heredoc runs across `>` continuation lines,
+- a terminal lab's seeded files exist and its check passes,
+- a design lab's check passes after writing the requested file,
+- a reference opens and renders,
+- export/import works,
+- **Reset VM** removes files created in the VM but keeps lab progress.
 
-## i18n Implementation Details
-
-### Adding a New Locale
-
-1. **Add to type:**
-```typescript
-export type Locale = 'en' | 'kn' | 'hi'; // Add 'hi'
-```
-
-2. **Add translations:**
-```typescript
-translations: {
-  en: { ... },
-  kn: { ... },
-  hi: { 'task.check': 'समाधान जांचें', ... } // Add Hindi
-}
-```
-
-3. **Update switcher:**
-```svelte
-{#each getAvailableLocales() as locale}
-  <option value={locale}>
-    {locale === 'en' ? 'English' : locale === 'kn' ? 'ಕನ್ನಡ' : 'हिंदी'}
-  </option>
-{/each}
-```
-
-4. **Verify:**
-```bash
-npm run check  # TypeScript checks all keys exist
-```
-
-### Translation Guidelines
-
-| Rule | Example |
-|------|---------|
-| Technical terms stay English | `ls`, `chmod 755`, `/etc/passwd` |
-| UI verbs translated | "Check Solution" → "ಪರಿಹಾರ ಪರಿಶೀಲಿಸಿ" |
-| Nouns translated | "Hint" → "ಸೂಚನೆ" |
-| Error messages friendly | "Failed" → "ವಿಫಲ" |
-| Keep English fallback | Missing key → English |
-
----
-
-## Performance Profiling
-
-```bash
-# Build with analysis
-npm run build -- --mode analyze
-
-# Lighthouse CI
-npx lighthouse http://localhost:5173 --output=html
-
-# Bundle analyzer
-npx vite-bundle-analyzer dist
-```
-
-Key metrics to watch:
-- Time to Interactive (TTI) < 3s
-- WebVM init < 2s
-- First check response < 500ms
-- Language switch < 100ms
+`npm run preview` sends COOP/COEP itself, so it bypasses `coi-serviceworker.js` and its CSP. To exercise the deployed path, serve `dist/` under `/LinuxAdmin/` without those headers or test the GitHub Pages site, then check that `window.crossOriginIsolated` becomes `true` after the one-time reload and that the browser console shows no CSP violations.

@@ -1,0 +1,53 @@
+{
+  "id": "task_011",
+  "courseId": "filesystem",
+  "title": "Ownership and ACLs for a Shared Project",
+  "labType": "terminal",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "A project directory must be shared by the devteam group but hidden from everyone else. Use group ownership and an ACL plan for a single user.",
+  "instructions": [
+    "Create the group devteam if it does not exist: groupadd -f devteam.",
+    "Create /root/project, change its group to devteam, and set mode 770.",
+    "Write the ACL commands you would use to give alice rwx access and default group access to /root/acl-plan.txt. Include setfacl and getfacl.",
+    "If setfacl is available, apply the ACL as well; the checker only requires the plan file."
+  ],
+  "references": [
+    {
+      "title": "Ownership",
+      "url": "/ref/chown"
+    },
+    {
+      "title": "ACLs",
+      "url": "/ref/acl"
+    },
+    {
+      "title": "Permissions",
+      "url": "/ref/permissions"
+    }
+  ],
+  "skills": [
+    "chown",
+    "chgrp",
+    "setfacl",
+    "getfacl",
+    "shared directories"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "test \"$(stat -c %G /root/project 2>/dev/null)\" = devteam &&\ntest \"$(stat -c %a /root/project 2>/dev/null)\" = 770 &&\ngrep -q 'setfacl' /root/acl-plan.txt &&\ngrep -q 'getfacl' /root/acl-plan.txt &&\necho PASS || echo FAIL",
+    "successMessage": "The shared directory has the right group and mode, and the ACL plan is present.",
+    "failureMessage": "Set group devteam and mode 770 on /root/project, then write setfacl and getfacl commands to /root/acl-plan.txt."
+  },
+  "hints": [
+    "chgrp devteam /root/project changes group ownership.",
+    "chmod 770 gives owner and group full access, others none.",
+    "setfacl -m u:alice:rwx /root/project grants one user access."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "How would you configure a shared project directory so that the devteam group can read and write, but other users cannot? Include ACLs.",
+    "modelAnswer": "Create the group and set group ownership: chgrp devteam /root/project; chmod 770 /root/project. For one extra user, use setfacl -m u:alice:rwx /root/project. Default ACLs such as setfacl -d -m g:devteam:rwx /root/project keep new files shareable."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "task_027",
+  "courseId": "resource-management",
+  "title": "Investigate a Memory Leak",
+  "labType": "terminal",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "A Java service slowly consumes memory until the server starts swapping. Read the sample process snapshot and recommend a safe response.",
+  "instructions": [
+    "Read /root/mem-scenario.txt.",
+    "Identify the PID, process name, and memory percentage.",
+    "Write /root/mem-diagnosis.txt with the PID, the process name, and at least two actions: restart or limit the service, and monitor or profile it to find the leak.",
+    "Mention one real-host control such as a systemd MemoryMax limit or ulimit."
+  ],
+  "references": [
+    {
+      "title": "Memory tools",
+      "url": "/ref/free"
+    },
+    {
+      "title": "Processes",
+      "url": "/ref/ps"
+    },
+    {
+      "title": "Performance tuning",
+      "url": "/ref/performance"
+    }
+  ],
+  "skills": [
+    "memory leak",
+    "RSS",
+    "ps",
+    "systemd limits"
+  ],
+  "initialState": {
+    "files": {
+      "/root/mem-scenario.txt": "PID   USER  %MEM  RSS(KB)  COMMAND\n4242  app   62.4  1048576  java -Xmx2g -jar app.jar\n1180  root   1.2    20480   sshd: /usr/sbin/sshd -D\n900   root   0.8    12288   /usr/lib/systemd/systemd --system\nMemory: 15Gi total, 1.2Gi free, 13.1Gi used, 700Mi available\n"
+    }
+  },
+  "check": {
+    "type": "shell",
+    "script": "F=/root/mem-diagnosis.txt\ntest -f \"$F\" &&\ngrep -q '4242' \"$F\" &&\ngrep -qi 'java' \"$F\" &&\ngrep -Eqi 'restart|limit' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "The diagnosis identifies the Java process and a containment plan.",
+    "failureMessage": "Identify PID 4242 and java, then recommend a restart or limit and further monitoring."
+  },
+  "hints": [
+    "The highest %MEM row is the suspect.",
+    "A memory limit contains the blast radius before you find the leak.",
+    "Use ps, smem, or the application profiler to confirm growth over time."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "How would you detect and contain a memory leak on a production Linux server?",
+    "modelAnswer": "Monitor free, available memory, and per-process RSS with ps or smem over time. Identify a process whose RSS keeps growing, capture heap or profiler data, restart it under supervision, and set a MemoryMax or ulimit to contain the impact while the leak is fixed."
+  }
+}

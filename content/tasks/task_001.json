@@ -1,44 +1,51 @@
 {
   "id": "task_001",
-  "courseId": "platform-intro",
-  "title": "Welcome to LinuxAdmin",
+  "courseId": "os-intro",
+  "title": "Orientation: Who and Where Are You?",
+  "labType": "terminal",
   "difficulty": "EASY",
-  "estimatedMinutes": 3,
-  "description": "Welcome to LinuxAdmin! This platform teaches Linux administration through hands-on tasks in a real terminal. Let's start by exploring your environment.",
+  "estimatedMinutes": 5,
+  "description": "Every Linux session starts with three questions: which user am I, where am I, and which machine am I on? Learn the commands that answer them.",
   "instructions": [
-    "You are in a real Linux terminal with root access",
-    "Type 'whoami' to see your current user",
-    "Type 'pwd' to see your current directory",
-    "Type 'ls' to see what's in the current directory",
-    "Write 'ready' to /root/answer.txt when you're done exploring"
+    "Run whoami, pwd, and hostname one at a time and read the output.",
+    "Read the machine name from /etc/hostname with cat /etc/hostname.",
+    "Write the three answers, one per line, to /root/answer.txt. You can group the commands: { whoami; pwd; cat /etc/hostname; } > /root/answer.txt"
   ],
   "references": [
-    { "title": "whoami", "url": "/ref/whoami" },
-    { "title": "pwd", "url": "/ref/pwd" },
-    { "title": "ls", "url": "/ref/ls" }
+    {
+      "title": "whoami",
+      "url": "/ref/whoami"
+    },
+    {
+      "title": "pwd",
+      "url": "/ref/pwd"
+    },
+    {
+      "title": "hostname",
+      "url": "/ref/hostname"
+    }
   ],
-  "skills": ["whoami", "pwd", "ls"],
-  "initialState": {
-    "files": {}
-  },
+  "skills": [
+    "whoami",
+    "pwd",
+    "/etc/hostname",
+    "output redirection"
+  ],
+  "initialState": {},
   "check": {
-    "type": "file-content",
-    "path": "/root/answer.txt",
-    "regex": "ready",
-    "successMessage": "Great! You're ready to start learning Linux administration.",
-    "failureMessage": "Please write 'ready' to /root/answer.txt using echo command."
+    "type": "shell",
+    "script": "F=/root/answer.txt\ntest -f \"$F\" || exit 1\nU=\"$(whoami)\"\nH=\"$(cat /etc/hostname)\"\ntest \"$(sed -n '1p' \"$F\")\" = \"$U\" || exit 1\nP=\"$(sed -n '2p' \"$F\")\"\ntest \"${P#/}\" != \"$P\" || exit 1\ntest -d \"$P\" || exit 1\ntest \"$(sed -n '3p' \"$F\")\" = \"$H\" || exit 1\ntest -z \"$(sed -n '4p' \"$F\")\" || exit 1\necho PASS || echo FAIL",
+    "successMessage": "Correct. The user, directory, and machine name are recorded.",
+    "failureMessage": "Write exactly three lines to /root/answer.txt: username, current directory, and the contents of /etc/hostname."
   },
   "hints": [
-    "Use 'echo ready > /root/answer.txt' to write the answer",
-    "The > symbol redirects output to a file"
+    "Start with whoami, then pwd.",
+    "The hostname command is silent in this browser VM; /etc/hostname contains the machine name.",
+    "Use { whoami; pwd; cat /etc/hostname; } > /root/answer.txt to write all three lines."
   ],
-  "aiContext": {
-    "allowedCommands": ["whoami", "pwd", "ls", "echo", "cat"],
-    "blockedCommands": []
-  },
   "examQuestion": {
     "marks": 2,
-    "question": "What command shows your current username in Linux?",
-    "modelAnswer": "The 'whoami' command displays the current effective username. Alternative: 'id -un' or 'echo $USER'."
+    "question": "List three core functions of an operating system.",
+    "modelAnswer": "An OS manages processes (CPU scheduling), manages memory, manages files and storage, and controls devices. It also provides a user interface and security boundary."
   }
 }

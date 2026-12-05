@@ -1,0 +1,54 @@
+{
+  "id": "task_049",
+  "courseId": "monitoring-hardening",
+  "title": "Analyze Authentication Logs",
+  "labType": "terminal",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "Failed SSH logins are an early warning sign. Analyse a sample auth log and produce a short incident summary.",
+  "instructions": [
+    "Read /root/logs/auth.log.",
+    "Count the Failed password lines with grep -c.",
+    "Extract the source IP addresses and find the most frequent one.",
+    "List the usernames that were targeted.",
+    "Write /root/auth-report.txt with the failed count, the top source IP, and the targeted usernames."
+  ],
+  "references": [
+    {
+      "title": "Log management",
+      "url": "/ref/logs"
+    },
+    {
+      "title": "Security auditing",
+      "url": "/ref/security-audit"
+    }
+  ],
+  "skills": [
+    "grep",
+    "awk",
+    "sort",
+    "uniq",
+    "log analysis"
+  ],
+  "initialState": {
+    "files": {
+      "/root/logs/auth.log": "Jan  5 03:14:01 web01 sshd[2211]: Failed password for root from 203.0.113.10 port 50122 ssh2\nJan  5 03:14:03 web01 sshd[2211]: Failed password for root from 203.0.113.10 port 50124 ssh2\nJan  5 03:14:05 web01 sshd[2211]: Failed password for admin from 203.0.113.10 port 50126 ssh2\nJan  5 03:14:08 web01 sshd[2211]: Failed password for admin from 203.0.113.10 port 50128 ssh2\nJan  5 03:14:10 web01 sshd[2211]: Failed password for root from 203.0.113.10 port 50130 ssh2\nJan  5 03:14:12 web01 sshd[2211]: Failed password for root from 203.0.113.10 port 50132 ssh2\nJan  5 03:15:01 web01 sshd[2211]: Failed password for oracle from 198.51.100.7 port 40122 ssh2\nJan  5 03:15:04 web01 sshd[2211]: Failed password for oracle from 198.51.100.7 port 40124 ssh2\nJan  5 03:18:44 web01 sshd[2231]: Accepted password for deploy from 192.0.2.25 port 55210 ssh2\n"
+    }
+  },
+  "check": {
+    "type": "shell",
+    "script": "F=/root/auth-report.txt\ntest -f \"$F\" &&\ngrep -Eq '(^|[^0-9])8([^0-9]|$)' \"$F\" &&\ngrep -q '203.0.113.10' \"$F\" &&\ngrep -Eqi 'root|admin' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "The report identifies 8 failures, the top IP, and the targeted users.",
+    "failureMessage": "Count 8 failed logins, identify 203.0.113.10 as the top source, and list root/admin."
+  },
+  "hints": [
+    "grep -c \"Failed password\" counts failures.",
+    "awk prints the field after from.",
+    "sort | uniq -c finds the most frequent address."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "How would you analyse SSH authentication logs for a brute-force attempt, and what would you do next?",
+    "modelAnswer": "Count failed passwords, group them by source IP and username, and compare with successful logins. Then block or rate-limit the source, disable password authentication, enable Fail2Ban, and review accounts for compromise."
+  }
+}

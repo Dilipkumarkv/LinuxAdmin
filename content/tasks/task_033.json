@@ -1,0 +1,43 @@
+{
+  "id": "task_033",
+  "courseId": "packages",
+  "title": "Inventory Installed Packages",
+  "labType": "terminal",
+  "difficulty": "EASY",
+  "estimatedMinutes": 8,
+  "description": "Debian uses dpkg for package metadata and apt for repository-based management. Inventory the installed packages and count them.",
+  "instructions": [
+    "Save the installed package list: dpkg -l > /root/packages.txt.",
+    "Count packages in the installed state: grep -c \"^ii\" /root/packages.txt.",
+    "Write the count and the package manager name to /root/package-summary.txt.",
+    "Read the first few rows to see the package name, version, and description fields."
+  ],
+  "references": [
+    {
+      "title": "dpkg and apt",
+      "url": "/ref/dpkg-apt"
+    }
+  ],
+  "skills": [
+    "dpkg",
+    "package inventory",
+    "grep -c"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "COUNT=\"$(grep -c '^ii' /root/packages.txt 2>/dev/null)\"\ntest \"$COUNT\" -gt 0 &&\ngrep -qw \"$COUNT\" /root/package-summary.txt &&\ngrep -qi 'dpkg' /root/package-summary.txt &&\necho PASS || echo FAIL",
+    "successMessage": "The package count matches the installed list.",
+    "failureMessage": "Write the exact count from grep -c \"^ii\" and the word dpkg to /root/package-summary.txt."
+  },
+  "hints": [
+    "dpkg -l lists packages and their states.",
+    "ii means installed and configured.",
+    "grep -c counts matching lines."
+  ],
+  "examQuestion": {
+    "marks": 2,
+    "question": "How do you list installed packages on Debian and on RPM-based systems?",
+    "modelAnswer": "On Debian use dpkg -l or apt list --installed. On RPM-based systems use rpm -qa. Filtering with grep narrows the list."
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "task_022",
+  "courseId": "scheduling-ipc",
+  "title": "One-Time Jobs with at and batch",
+  "labType": "design",
+  "labNote": "atd is not running in this browser VM. The plan is validated as a file; on a real host you would submit these jobs and inspect them with atq.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 8,
+  "description": "cron is for recurring jobs; at and batch are for one-time work. Write a plan for a delayed report and a batch job that runs when load is low.",
+  "instructions": [
+    "Create /root/at-plan.txt.",
+    "Show how to submit a script at 23:00 with at -f /root/bin/report.sh 23:00.",
+    "Show how to schedule a command ten minutes from now using echo and at now + 10 minutes.",
+    "Show how to list and remove jobs with atq and atrm JOB_ID.",
+    "Explain when to use batch instead of at."
+  ],
+  "references": [
+    {
+      "title": "cron and at",
+      "url": "/ref/cron"
+    }
+  ],
+  "skills": [
+    "at",
+    "batch",
+    "atq",
+    "atrm",
+    "one-time scheduling"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/at-plan.txt\ntest -f \"$F\" || exit 1\nfor k in at atq atrm batch; do grep -q \"$k\" \"$F\" || exit 1; done\necho PASS || echo FAIL",
+    "successMessage": "The plan covers at, atq, atrm, and batch.",
+    "failureMessage": "Include at, atq, atrm, and batch in /root/at-plan.txt."
+  },
+  "hints": [
+    "at reads commands from standard input or from -f file.",
+    "atq lists pending jobs; atrm removes them.",
+    "batch runs a job when system load is low."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Compare cron, at, and batch. Give one use case for each.",
+    "modelAnswer": "cron repeats jobs on a schedule, such as hourly backups. at runs a job once at a specific time, such as a report at 23:00. batch runs a one-time job when system load is low, such as a large compression task."
+  }
+}

@@ -27,28 +27,19 @@ export interface SettingsRecord {
   value: string | number | boolean | object;
 }
 
-export interface AIUsageRecord {
-  id?: number;
-  date: string;
-  timestamp: number;
-  tokensUsed: number;
-  model: string;
-  taskId: string;
-}
-
 export class AppDB extends Dexie {
   progress!: Table<ProgressRecord>;
   terminalHistory!: Table<TerminalHistoryRecord>;
   settings!: Table<SettingsRecord>;
-  aiUsage!: Table<AIUsageRecord>;
 
   constructor() {
     super('LinuxAdminDB');
-    this.version(1).stores({
-      progress: '++id, courseId, taskId, status, startedAt, completedAt',
+    // Version 1 shipped an unused AI rate-limit table. Version 2 dropped that
+    // table, and version 3 adds the compound index used by progress lookups.
+    this.version(3).stores({
+      progress: '++id, courseId, taskId, [courseId+taskId], status, startedAt, completedAt',
       terminalHistory: '++id, taskId, timestamp',
-      settings: 'key',
-      aiUsage: '++id, date, timestamp, taskId'
+      settings: 'key'
     });
   }
 }
@@ -60,22 +51,28 @@ export async function getSetting<T>(key: string, defaultValue: T): Promise<T> {
   return record ? (record.value as T) : defaultValue;
 }
 
-export async function setSetting(key: string, value: string | number | boolean | object): Promise<void> {
+export async function setSetting(
+  key: string,
+  value: string | number | boolean | object
+): Promise<void> {
   await db.settings.put({ key, value });
 }
 
-export async function getProgress(courseId: string, taskId: string): Promise<ProgressRecord | undefined> {
+export async function getProgress(
+  courseId: string,
+  taskId: string
+): Promise<ProgressRecord | undefined> {
   return db.progress.where({ courseId, taskId }).first();
 }
 
-export async function updateProgress(data: Partial<ProgressRecord> & { courseId: string; taskId: string }): Promise<void> {
+export async function updateProgress(
+  data: Partial<ProgressRecord> & { courseId: string; taskId: string }
+): Promise<void> {
   const existing = await getProgress(data.courseId, data.taskId);
   if (existing) {
     await db.progress.update(existing.id!, data);
   } else {
     await db.progress.add({
-      courseId: data.courseId,
-      taskId: data.taskId,
       status: 'not-started',
       startedAt: Date.now(),
       attempts: 0,
@@ -85,56 +82,40 @@ export async function updateProgress(data: Partial<ProgressRecord> & { courseId:
   }
 }
 
-export async function recordTerminalHistory(record: Omit<TerminalHistoryRecord, 'id'>): Promise<void> {
+export async function recordTerminalHistory(
+  record: Omit<TerminalHistoryRecord, 'id'>
+): Promise<void> {
   await db.terminalHistory.add(record);
 }
 
-export async function getTerminalHistory(taskId: string, limit = 50): Promise<TerminalHistoryRecord[]> {
-  return db.terminalHistory
-    .where('taskId')
-    .equals(taskId)
-    .reverse()
-    .limit(limit)
-    .toArray();
-}
-
-export async function recordAIUsage(data: Omit<AIUsageRecord, 'id'>): Promise<void> {
-  await db.aiUsage.add(data);
-}
-
-export async function getAIUsageToday(): Promise<number> {
-  const today = new Date().toISOString().split('T')[0];
-  const records = await db.aiUsage.where('date').equals(today).toArray();
-  return records.reduce((sum, r) => sum + r.tokensUsed, 0);
+export async function getTerminalHistory(
+  taskId: string,
+  limit = 50
+): Promise<TerminalHistoryRecord[]> {
+  return db.terminalHistory.where('taskId').equals(taskId).reverse().limit(limit).toArray();
 }
 
 export async function exportAllData(): Promise<string> {
-  const [progress, history, settings, aiUsage] = await Promise.all([
+  const [progress, history, settings] = await Promise.all([
     db.progress.toArray(),
     db.terminalHistory.toArray(),
-    db.settings.toArray(),
-    db.aiUsage.toArray()
+    db.settings.toArray()
   ]);
-  return JSON.stringify({ progress, history, settings, aiUsage, exportedAt: Date.now() }, null, 2);
+  return JSON.stringify({ version: 3, progress, history, settings, exportedAt: Date.now() }, null, 2);
 }
 
 export async function importAllData(json: string): Promise<void> {
   const data = JSON.parse(json);
-  await db.transaction('rw', db.progress, db.terminalHistory, db.settings, db.aiUsage, async () => {
-    if (data.progress) await db.progress.bulkPut(data.progress);
-    if (data.history) await db.terminalHistory.bulkPut(data.history);
-    if (data.settings) await db.settings.bulkPut(data.settings);
-    if (data.aiUsage) await db.aiUsage.bulkPut(data.aiUsage);
+  if (!data || typeof data !== 'object') throw new Error('Invalid progress file');
+  await db.transaction('rw', db.progress, db.terminalHistory, db.settings, async () => {
+    if (Array.isArray(data.progress)) await db.progress.bulkPut(data.progress);
+    if (Array.isArray(data.history)) await db.terminalHistory.bulkPut(data.history);
+    if (Array.isArray(data.settings)) await db.settings.bulkPut(data.settings);
   });
 }
 
 export async function clearAllData(): Promise<void> {
-  await db.transaction('rw', db.progress, db.terminalHistory, db.settings, db.aiUsage, async () => {
-    await Promise.all([
-      db.progress.clear(),
-      db.terminalHistory.clear(),
-      db.settings.clear(),
-      db.aiUsage.clear()
-    ]);
+  await db.transaction('rw', db.progress, db.terminalHistory, db.settings, async () => {
+    await Promise.all([db.progress.clear(), db.terminalHistory.clear(), db.settings.clear()]);
   });
 }

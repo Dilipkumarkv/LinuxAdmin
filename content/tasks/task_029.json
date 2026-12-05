@@ -1,0 +1,53 @@
+{
+  "id": "task_029",
+  "courseId": "storage",
+  "title": "Measure Disk Usage",
+  "labType": "design",
+  "difficulty": "EASY",
+  "estimatedMinutes": 8,
+  "description": "Disk pressure is easier to fix before the filesystem fills. Read a realistic df and du sample, identify the largest consumer, and write a short clean-up plan.",
+  "instructions": [
+    "Read /root/disk-sample.txt.",
+    "Identify the filesystem with the highest use percentage and the largest directory.",
+    "Write /root/disk-answer.txt with the absolute path of the largest directory.",
+    "Write /root/disk-notes.txt explaining when to use df and when to use du, and list two safe clean-up actions."
+  ],
+  "references": [
+    {
+      "title": "df and du",
+      "url": "/ref/du"
+    },
+    {
+      "title": "df",
+      "url": "/ref/df"
+    }
+  ],
+  "skills": [
+    "df",
+    "du",
+    "disk usage",
+    "cleanup"
+  ],
+  "initialState": {
+    "files": {
+      "/root/disk-sample.txt": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1        50G   42G  5.5G  89% /\n\ndu -sh results:\n18G\t/var\n11G\t/usr\n9.2G\t/home\n860M\t/etc\n"
+    }
+  },
+  "check": {
+    "type": "shell",
+    "script": "test -s /root/disk-answer.txt &&\ngrep -qx '/var' /root/disk-answer.txt &&\ntest -s /root/disk-notes.txt &&\ngrep -qi 'df' /root/disk-notes.txt &&\ngrep -qi 'du' /root/disk-notes.txt &&\necho PASS || echo FAIL",
+    "successMessage": "The largest consumer is identified and the df/du roles are explained.",
+    "failureMessage": "Write /var to /root/disk-answer.txt and explain df, du, and safe clean-up in /root/disk-notes.txt."
+  },
+  "hints": [
+    "df reports filesystem-level capacity; du walks directories and reports their size.",
+    "The sample shows 89% used on / and /var as the largest directory.",
+    "Safe clean-up includes old logs, package caches, and unused archives."
+  ],
+  "examQuestion": {
+    "marks": 2,
+    "question": "What is the difference between df and du?",
+    "modelAnswer": "df reports filesystem-level capacity, used space, and available space. du reports the space consumed by files and directories, walking the directory tree."
+  },
+  "labNote": "du reports 0 for virtual directories in this overlay and can hang on /root, so analyze the sample df/du output instead. The checker validates the written analysis."
+}

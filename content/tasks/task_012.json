@@ -1,40 +1,55 @@
 {
   "id": "task_012",
-  "courseId": "linux-fundamentals",
-  "title": "Identify Kernel and System Info",
-  "difficulty": "EASY",
-  "estimatedMinutes": 5,
-  "description": "Every Linux administrator needs to know the kernel version and system architecture. Let's explore how to identify your system's kernel and basic information.",
+  "courseId": "filesystem",
+  "title": "Format, Mount, and Persist a New Disk",
+  "labType": "design",
+  "labNote": "This is a design lab because the browser VM is a user-mode Debian environment. It cannot run hypervisors, systemd services, block-device storage stacks, firewalls, or server daemons. Write the real commands and configuration to the requested file; the checker validates that plan.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 15,
+  "description": "A new data disk has been attached to a server. Plan the partition, filesystem, mount, and fstab entry so the disk survives a reboot.",
   "instructions": [
-    "Use 'uname -r' to display the kernel release version",
-    "Use 'uname -a' to show all system information",
-    "Use 'lsb_release -a' to display distribution-specific information",
-    "Write the kernel version (from uname -r) to /root/answer.txt"
+    "Create /root/mount-plan.md.",
+    "Document how to identify the disk with lsblk and create a partition with fdisk or parted.",
+    "Show mkfs.ext4 on the new partition, then blkid to read its UUID.",
+    "Show a temporary mount with mount and a permanent /etc/fstab entry using UUID=... UUID_VALUE /data ext4 defaults 0 2.",
+    "Include umount and mount -a so the plan can be tested safely."
   ],
   "references": [
-    { "title": "uname", "url": "/ref/uname" },
-    { "title": "lsb_release", "url": "/ref/lsb_release" }
+    {
+      "title": "Mounting filesystems",
+      "url": "/ref/mount"
+    },
+    {
+      "title": "mkfs",
+      "url": "/ref/mkfs"
+    },
+    {
+      "title": "Filesystem hierarchy",
+      "url": "/ref/filesystem-hierarchy"
+    }
   ],
-  "skills": ["uname", "lsb_release", "kernel version"],
+  "skills": [
+    "fdisk",
+    "mkfs.ext4",
+    "blkid",
+    "mount",
+    "fstab"
+  ],
   "initialState": {},
   "check": {
     "type": "shell",
-    "script": "KERNEL=$(uname -r); test \"$(cat /root/answer.txt 2>/dev/null)\" = \"$KERNEL\" && echo PASS || echo FAIL",
-    "successMessage": "Correct! You've identified the kernel version.",
-    "failureMessage": "Run 'uname -r' and write the output to /root/answer.txt"
+    "script": "F=/root/mount-plan.md\ntest -f \"$F\" || exit 1\nfor k in mkfs.ext4 blkid mount /etc/fstab umount; do grep -q \"$k\" \"$F\" || exit 1; done\necho PASS || echo FAIL",
+    "successMessage": "Your mount plan includes formatting, UUID lookup, mounting, fstab, and unmounting.",
+    "failureMessage": "Include mkfs.ext4, blkid, mount, an /etc/fstab entry, and umount in /root/mount-plan.md."
   },
   "hints": [
-    "Use 'uname -r' to get just the kernel release",
-    "The output looks like: 5.15.0-91-generic",
-    "Write it with: echo \"$(uname -r)\" > /root/answer.txt"
+    "Use lsblk to see disks and partitions.",
+    "blkid prints the UUID needed by fstab.",
+    "Test fstab with mount -a before rebooting."
   ],
-  "aiContext": {
-    "allowedCommands": ["uname", "lsb_release", "echo", "cat"],
-    "blockedCommands": []
-  },
   "examQuestion": {
-    "marks": 2,
-    "question": "What command displays the Linux kernel version? What does the output '5.15.0-91-generic' represent?",
-    "modelAnswer": "The 'uname -r' command displays the kernel release version. In '5.15.0-91-generic': 5 = major version, 15 = minor version, 0 = patch level, 91 = ABI number, generic = kernel flavor (standard Ubuntu kernel)."
+    "marks": 5,
+    "question": "Describe the steps to add a new disk, format it, mount it, and make the mount persistent across reboots.",
+    "modelAnswer": "Identify the device with lsblk, partition it with fdisk or parted, format with mkfs.ext4, read the UUID with blkid, create a mount point, mount it temporarily, add a UUID-based line to /etc/fstab, and test with mount -a."
   }
 }

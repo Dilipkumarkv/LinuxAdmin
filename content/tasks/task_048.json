@@ -1,0 +1,55 @@
+{
+  "id": "task_048",
+  "courseId": "remote-backup",
+  "title": "Automate Backups and Enforce Quotas",
+  "labType": "design",
+  "labNote": "Quota tools and remote backup targets are not available in the browser VM. The strategy and quota commands are validated as a written plan.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 15,
+  "description": "Design a backup strategy that survives disk loss and accidental deletion, then add user quotas so one account cannot fill the server.",
+  "instructions": [
+    "Create /root/backup-strategy.md.",
+    "Describe a 3-2-1 strategy: three copies, two media, one off-site.",
+    "Show an rsync job with rsync -av --delete and a cron schedule.",
+    "Show quota setup with quotaon, edquota, and repquota.",
+    "Include a restore test step and a retention policy."
+  ],
+  "references": [
+    {
+      "title": "Backup commands",
+      "url": "/ref/backup"
+    },
+    {
+      "title": "Disk quotas",
+      "url": "/ref/quotas"
+    },
+    {
+      "title": "cron",
+      "url": "/ref/cron"
+    }
+  ],
+  "skills": [
+    "rsync",
+    "cron",
+    "quotas",
+    "disaster recovery",
+    "3-2-1"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/backup-strategy.md\ntest -f \"$F\" &&\ngrep -q 'rsync' \"$F\" &&\ngrep -qi 'cron' \"$F\" &&\ngrep -Eq 'edquota|quotaon|repquota' \"$F\" &&\ngrep -Eqi 'restore' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "The strategy covers rsync, scheduling, quotas, and restore testing.",
+    "failureMessage": "Include rsync, cron, edquota/quotaon/repquota, and a restore step in /root/backup-strategy.md."
+  },
+  "hints": [
+    "A backup you have never restored is only a hope.",
+    "rsync -av preserves permissions and timestamps.",
+    "Quotas are enabled per filesystem in /etc/fstab and applied with quotaon."
+  ],
+  "examQuestion": {
+    "marks": 10,
+    "question": "Design a backup and quota strategy for a multi-user Linux server. Include scheduling, retention, off-site copies, and restore testing.",
+    "modelAnswer": "Use rsync or tar for daily incremental backups and a weekly full backup, schedule them with cron, keep multiple generations, and copy one set off-site. Test restores regularly. Enable user quotas with usrquota in fstab, initialise with quotacheck, apply with quotaon, and manage limits with edquota and repquota."
+  }
+}

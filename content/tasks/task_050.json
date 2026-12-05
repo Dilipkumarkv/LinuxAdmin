@@ -1,0 +1,52 @@
+{
+  "id": "task_050",
+  "courseId": "monitoring-hardening",
+  "title": "Detect Unauthorized Access",
+  "labType": "terminal",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "A single suspicious login can be the start of an incident. Review a sample last output and write a short detection and response note.",
+  "instructions": [
+    "Read /root/logs/last.txt.",
+    "Identify the suspicious login: an unexpected root login from an external address at 03:14.",
+    "Write /root/access-report.txt with the username, source IP, time, and at least three response steps.",
+    "Mention who, last, lastlog, or auditd as evidence sources."
+  ],
+  "references": [
+    {
+      "title": "Log management",
+      "url": "/ref/logs"
+    },
+    {
+      "title": "Security auditing",
+      "url": "/ref/security-audit"
+    }
+  ],
+  "skills": [
+    "last",
+    "who",
+    "auditd",
+    "incident response"
+  ],
+  "initialState": {
+    "files": {
+      "/root/logs/last.txt": "deploy   pts/0  192.0.2.25   Mon Jan  5 09:12   still logged in\nalice    pts/1  192.0.2.31   Mon Jan  5 08:55 - 09:30  (00:35)\nroot     pts/2  198.51.100.7 Sun Jan  4 03:14 - 03:16  (00:02)\nreboot   system boot 6.1.0        Sun Jan  4 02:00   still running\n"
+    }
+  },
+  "check": {
+    "type": "shell",
+    "script": "F=/root/access-report.txt\ntest -f \"$F\" &&\ngrep -q '198.51.100.7' \"$F\" &&\ngrep -Eqi '03:14|3:14' \"$F\" &&\ngrep -Eqi 'last|auditd|who' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "The report identifies the suspicious root login and response sources.",
+    "failureMessage": "Include 198.51.100.7, 03:14, and who/last/auditd in /root/access-report.txt."
+  },
+  "hints": [
+    "Unexpected root logins from external addresses are high risk.",
+    "last reads wtmp; lastlog shows the last login per account.",
+    "Preserve evidence before changing the system."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "How can you detect unauthorized access on a Linux server, and what should you do first?",
+    "modelAnswer": "Review who, last, lastlog, auth logs, and auditd events for unexpected users, times, and source addresses. Preserve logs, isolate the host if compromise is likely, disable the account or block the source, and investigate before restoring service."
+  }
+}

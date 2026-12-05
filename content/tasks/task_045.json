@@ -1,0 +1,49 @@
+{
+  "id": "task_045",
+  "courseId": "remote-backup",
+  "title": "Set Up SSH Key Authentication",
+  "labType": "design",
+  "labNote": "The browser VM may not include the OpenSSH client. The directory permissions and the key-deployment plan are validated; generate the key on a real client or server.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "Passwords are weaker than keys for automated access. Create the SSH directory structure with safe permissions and document key generation and deployment.",
+  "instructions": [
+    "Create /root/.ssh with mode 700.",
+    "Create /root/.ssh/authorized_keys with mode 600 and add a comment line describing whose key belongs there.",
+    "Create /root/ssh-key-plan.md with ssh-keygen -t ed25519, ssh-copy-id user@host, and the meaning of the private and public key files.",
+    "Explain why the private key must never be copied to the server."
+  ],
+  "references": [
+    {
+      "title": "SSH keys",
+      "url": "/ref/ssh-keys"
+    },
+    {
+      "title": "SSH",
+      "url": "/ref/ssh"
+    }
+  ],
+  "skills": [
+    "ssh-keygen",
+    "authorized_keys",
+    "file permissions",
+    "public-key auth"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "test \"$(stat -c %a /root/.ssh 2>/dev/null)\" = 700 &&\ntest \"$(stat -c %a /root/.ssh/authorized_keys 2>/dev/null)\" = 600 &&\ngrep -Eqi 'ssh-keygen|ssh-copy-id' /root/ssh-key-plan.md &&\necho PASS || echo FAIL",
+    "successMessage": "The SSH directory and authorized_keys have safe permissions.",
+    "failureMessage": "Set /root/.ssh to 700, /root/.ssh/authorized_keys to 600, and document ssh-keygen or ssh-copy-id."
+  },
+  "hints": [
+    "SSH refuses to use keys when permissions are too open.",
+    "The public key goes in authorized_keys; the private key stays on the client.",
+    "ed25519 is a modern, compact key type."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Explain SSH public-key authentication and the permissions required on the server.",
+    "modelAnswer": "The client keeps the private key and sends the public key to the server authorized_keys file. During login the server challenges the client to prove possession of the private key. The .ssh directory should be 700 and authorized_keys 600."
+  }
+}

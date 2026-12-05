@@ -1,21 +1,12 @@
-import { runShellScript, fileExists, readFile } from './webvm';
+import { runShellScript, fileExists, readFile, getCX } from './webvm';
 
-export type CheckType = 
-  | 'shell' 
-  | 'file-exists' 
-  | 'file-content' 
-  | 'service-running' 
-  | 'port-listening' 
-  | 'custom';
+export type CheckType = 'shell' | 'file-exists' | 'file-content' | 'custom';
 
 export interface CheckConfig {
   type: CheckType;
   script?: string;
   path?: string;
   regex?: string;
-  service?: string;
-  port?: number;
-  protocol?: 'tcp' | 'udp';
   customCheck?: (vm: any) => Promise<{ pass: boolean; message: string }>;
   successMessage?: string;
   failureMessage?: string;
@@ -31,6 +22,10 @@ export interface CheckResult {
   };
 }
 
+/**
+ * Checks run inside the browser VM. Only checks that can work in CheerpX are
+ * supported: no systemd and no listening services are assumed.
+ */
 export async function runCheck(config: CheckConfig): Promise<CheckResult> {
   switch (config.type) {
     case 'shell':
@@ -39,10 +34,6 @@ export async function runCheck(config: CheckConfig): Promise<CheckResult> {
       return runFileExistsCheck(config);
     case 'file-content':
       return runFileContentCheck(config);
-    case 'service-running':
-      return runServiceCheck(config);
-    case 'port-listening':
-      return runPortCheck(config);
     case 'custom':
       return runCustomCheck(config);
     default:
@@ -55,14 +46,14 @@ async function runShellCheck(config: CheckConfig): Promise<CheckResult> {
     return { pass: false, message: 'Shell check requires a script' };
   }
 
-  const result = await runShellScript(config.script, { timeout: 15000 });
+  const result = await runShellScript(config.script, { timeout: 15000, cwd: '/root' });
   const passed = result.exitCode === 0 && result.stdout.includes('PASS');
-  
+
   return {
     pass: passed,
-    message: passed 
-      ? (config.successMessage || 'Check passed!')
-      : (config.failureMessage || `Check failed: ${result.stdout || result.stderr}`),
+    message: passed
+      ? config.successMessage || 'Check passed!'
+      : config.failureMessage || `Check failed: ${result.stdout || result.stderr}`,
     details: { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode }
   };
 }
@@ -75,9 +66,9 @@ async function runFileExistsCheck(config: CheckConfig): Promise<CheckResult> {
   const exists = await fileExists(config.path);
   return {
     pass: exists,
-    message: exists 
-      ? (config.successMessage || `File ${config.path} exists`)
-      : (config.failureMessage || `File ${config.path} not found`)
+    message: exists
+      ? config.successMessage || `File ${config.path} exists`
+      : config.failureMessage || `File ${config.path} not found`
   };
 }
 
@@ -96,8 +87,11 @@ async function runFileContentCheck(config: CheckConfig): Promise<CheckResult> {
 
   let passed = false;
   if (config.regex) {
-    const regex = new RegExp(config.regex, 'i');
-    passed = regex.test(result.stdout);
+    try {
+      passed = new RegExp(config.regex, 'i').test(result.stdout);
+    } catch {
+      return { pass: false, message: 'Check configuration has an invalid regular expression' };
+    }
   } else {
     passed = result.stdout.trim().length > 0;
   }
@@ -105,43 +99,8 @@ async function runFileContentCheck(config: CheckConfig): Promise<CheckResult> {
   return {
     pass: passed,
     message: passed
-      ? (config.successMessage || `File content matches`)
-      : (config.failureMessage || `File content does not match expected pattern`),
-    details: { stdout: result.stdout }
-  };
-}
-
-async function runServiceCheck(config: CheckConfig): Promise<CheckResult> {
-  if (!config.service) {
-    return { pass: false, message: 'Service check requires a service name' };
-  }
-
-  const result = await runShellScript(`systemctl is-active ${config.service} 2>/dev/null || echo 'inactive'`);
-  const isActive = result.stdout.trim() === 'active';
-
-  return {
-    pass: isActive,
-    message: isActive
-      ? (config.successMessage || `Service ${config.service} is running`)
-      : (config.failureMessage || `Service ${config.service} is not running`),
-    details: { stdout: result.stdout }
-  };
-}
-
-async function runPortCheck(config: CheckConfig): Promise<CheckResult> {
-  if (!config.port) {
-    return { pass: false, message: 'Port check requires a port number' };
-  }
-
-  const proto = config.protocol || 'tcp';
-  const result = await runShellScript(`ss -${proto === 'tcp' ? 't' : 'u'}ln | grep -q ":${config.port} " && echo "LISTENING" || echo "NOT_LISTENING"`);
-  const listening = result.stdout.includes('LISTENING');
-
-  return {
-    pass: listening,
-    message: listening
-      ? (config.successMessage || `Port ${config.port}/${proto} is listening`)
-      : (config.failureMessage || `Port ${config.port}/${proto} is not listening`),
+      ? config.successMessage || 'File content matches'
+      : config.failureMessage || 'File content does not match the expected pattern',
     details: { stdout: result.stdout }
   };
 }
@@ -152,16 +111,11 @@ async function runCustomCheck(config: CheckConfig): Promise<CheckResult> {
   }
 
   try {
-    const { getCX } = await import('./webvm');
     const cx = getCX();
     if (!cx) throw new Error('VM not available');
-    
+
     const result = await config.customCheck(cx);
-    return {
-      pass: result.pass,
-      message: result.message,
-      details: {}
-    };
+    return { pass: result.pass, message: result.message, details: {} };
   } catch (error) {
     return {
       pass: false,

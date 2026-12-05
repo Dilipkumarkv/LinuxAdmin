@@ -1,43 +1,49 @@
 {
   "id": "task_013",
-  "courseId": "linux-fundamentals",
-  "title": "Switch Between Shells",
-  "difficulty": "EASY",
-  "estimatedMinutes": 5,
-  "description": "Linux supports multiple shell interpreters. The default is usually bash, but you can switch to others like zsh. Let's practice switching shells and identifying the current shell.",
+  "courseId": "users-groups",
+  "title": "Create Users and a Shared Group",
+  "labType": "terminal",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 10,
+  "description": "A new employee needs an account and access to the development team. Create the group, create two users with home directories, and verify membership.",
   "instructions": [
-    "Check your current shell with 'echo $SHELL'",
-    "Check the current shell process with 'ps -p $$'",
-    "Switch to zsh by typing 'zsh' (if available)",
-    "Verify you're in zsh with 'echo $SHELL'",
-    "Exit back to bash with 'exit'",
-    "Write 'bash' or 'zsh' to /root/answer.txt indicating which shell you started in"
+    "Create the group devteam if needed: groupadd -f devteam.",
+    "Create alice and bob with home directories and bash as their shell, and add both to devteam. Use useradd -m -s /bin/bash -G devteam USER.",
+    "Verify with id alice, id bob, and getent group devteam.",
+    "Save the devteam line from getent group devteam to /root/users.txt."
   ],
   "references": [
-    { "title": "Shell", "url": "/ref/shell" },
-    { "title": "ps", "url": "/ref/ps" },
-    { "title": "Environment Variables", "url": "/ref/env" }
+    {
+      "title": "Users and groups",
+      "url": "/ref/users"
+    },
+    {
+      "title": "Permissions",
+      "url": "/ref/permissions"
+    }
   ],
-  "skills": ["shell switching", "ps", "environment variables"],
+  "skills": [
+    "groupadd",
+    "useradd",
+    "usermod -aG",
+    "id",
+    "getent"
+  ],
   "initialState": {},
   "check": {
     "type": "shell",
-    "script": "test \"$(cat /root/answer.txt 2>/dev/null)\" = \"bash\" && echo PASS || echo FAIL",
-    "successMessage": "Correct! You started in bash (the default).",
-    "failureMessage": "The default shell is bash. Write 'bash' to /root/answer.txt"
+    "script": "id alice >/dev/null 2>&1 &&\nid bob >/dev/null 2>&1 &&\nid -nG alice | grep -qw devteam &&\nid -nG bob | grep -qw devteam &&\ngrep -q 'devteam' /root/users.txt &&\necho PASS || echo FAIL",
+    "successMessage": "Both users exist and belong to devteam.",
+    "failureMessage": "Create alice and bob with home directories, add both to devteam, and save the group entry to /root/users.txt."
   },
   "hints": [
-    "The default shell is shown in $SHELL variable",
-    "Type 'zsh' to switch, 'exit' to return",
-    "Write 'bash' to /root/answer.txt since that's where you started"
+    "groupadd -f does not fail if the group already exists.",
+    "useradd -m creates the home directory.",
+    "usermod -aG devteam alice adds a user to a supplementary group."
   ],
-  "aiContext": {
-    "allowedCommands": ["echo", "ps", "zsh", "exit", "cat"],
-    "blockedCommands": []
-  },
   "examQuestion": {
-    "marks": 2,
-    "question": "How do you check which shell you are currently using? What is the default shell in most Linux distributions?",
-    "modelAnswer": "Use 'echo $SHELL' or 'ps -p $$' to check the current shell. The default shell in most Linux distributions is bash (Bourne Again Shell)."
+    "marks": 5,
+    "question": "Explain how to create a group and add two existing users to it. Why is usermod -aG preferred over usermod -G?",
+    "modelAnswer": "Create the group with groupadd devteam, then run usermod -aG devteam alice and usermod -aG devteam bob. The -a flag appends the group; without it, -G replaces all supplementary groups."
   }
 }

@@ -1,0 +1,50 @@
+{
+  "id": "task_037",
+  "courseId": "networking-security",
+  "title": "Plan Network Interfaces, Routes, and DNS",
+  "labType": "design",
+  "difficulty": "EASY",
+  "estimatedMinutes": 8,
+  "description": "The browser VM has no live network stack. Read the resolver configuration, then write a real-host plan for interfaces, routes, and DNS.",
+  "instructions": [
+    "Save /etc/hosts to /root/hosts.txt and /etc/resolv.conf to /root/resolv.txt.",
+    "Write /root/network-plan.md with commands to list interfaces and routes: ip addr show and ip route show.",
+    "Add a static address example for eth0 (or enp0s3) and a default route example.",
+    "Include the lo interface, the DNS resolver, and one sentence explaining why the browser VM cannot run these commands."
+  ],
+  "references": [
+    {
+      "title": "Networking basics",
+      "url": "/ref/network"
+    },
+    {
+      "title": "IP commands",
+      "url": "/ref/ip"
+    }
+  ],
+  "skills": [
+    "ip addr",
+    "ip route",
+    "DNS",
+    "interfaces",
+    "routing"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "test -s /root/hosts.txt &&\ntest -s /root/resolv.txt &&\ntest -s /root/network-plan.md &&\ngrep -q 'ip addr' /root/network-plan.md &&\ngrep -q 'ip route' /root/network-plan.md &&\ngrep -q 'lo' /root/network-plan.md &&\ngrep -Eq 'eth0|enp0s3' /root/network-plan.md &&\ngrep -Eqi 'resolv|dns' /root/network-plan.md &&\necho PASS || echo FAIL",
+    "successMessage": "The resolver files are captured and the interface/route plan is complete.",
+    "failureMessage": "Save hosts and resolv files, and include ip addr, ip route, lo, eth0/enp0s3, and DNS in /root/network-plan.md."
+  },
+  "hints": [
+    "ip addr show lists interfaces and addresses.",
+    "ip route show prints the routing table.",
+    "The browser VM user-mode network stack does not expose netlink, so these commands fail here."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Explain how IP addressing, DNS, and the default gateway work together when a client opens a website.",
+    "modelAnswer": "The client uses its IP address and subnet mask to decide whether the destination is local. For a remote destination it sends traffic to the default gateway. DNS resolves the hostname to an IP address using the configured resolver."
+  },
+  "labNote": "The browser VM has no network interfaces or netlink socket, so ip and ss cannot inspect a live network. Read /etc/hosts and /etc/resolv.conf, then write the configuration plan; the checker validates it."
+}

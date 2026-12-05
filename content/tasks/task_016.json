@@ -1,44 +1,48 @@
 {
   "id": "task_016",
-  "courseId": "linux-fundamentals",
-  "title": "Shell Script with Variables and Loops",
+  "courseId": "users-groups",
+  "title": "Harden SSH and Audit Access",
+  "labType": "design",
+  "labNote": "This is a design lab because the browser VM is a user-mode Debian environment. It cannot run hypervisors, systemd services, block-device storage stacks, firewalls, or server daemons. Write the real commands and configuration to the requested file; the checker validates that plan.",
   "difficulty": "MEDIUM",
   "estimatedMinutes": 15,
-  "description": "Shell scripts become powerful when you use variables, conditionals, and loops. Let's create a script that greets the user and counts from 1 to 5.",
+  "description": "Remote access is a common attack path. Write a hardened sshd configuration and audit rules that record changes to identity files.",
   "instructions": [
-    "Create a script: 'nano /root/greet.sh'",
-    "Add shebang: '#!/bin/bash'",
-    "Add a variable: 'name=\"Student\"'",
-    "Add a greeting: 'echo \"Hello, $name! Welcome to LinuxAdmin.\"'",
-    "Add a for loop: 'for i in {1..5}; do echo \"Count: $i\"; done'",
-    "Save, make executable, and run it",
-    "Write the last line of output to /root/answer.txt"
+    "Create /root/ssh-hardening.conf with PermitRootLogin no, PasswordAuthentication no, AllowUsers alice bob, and a non-default Port such as 2222.",
+    "Create /root/audit.rules with watches on /etc/passwd, /etc/shadow, and /etc/sudoers using auditctl -w PATH -p wa -k KEY.",
+    "Write /root/access-notes.txt explaining PAM and why MFA or key-based authentication is preferred for remote access."
   ],
   "references": [
-    { "title": "Variables", "url": "/ref/variables" },
-    { "title": "For Loop", "url": "/ref/for-loop" },
-    { "title": "Shell Scripting", "url": "/ref/shell-scripting" }
+    {
+      "title": "SSH",
+      "url": "/ref/ssh"
+    },
+    {
+      "title": "auditd",
+      "url": "/ref/auditd"
+    }
   ],
-  "skills": ["variables", "for loop", "shell scripting"],
+  "skills": [
+    "sshd_config",
+    "SSH hardening",
+    "auditd",
+    "PAM"
+  ],
   "initialState": {},
   "check": {
     "type": "shell",
-    "script": "test \"$(cat /root/answer.txt 2>/dev/null)\" = \"Count: 5\" && echo PASS || echo FAIL",
-    "successMessage": "Excellent! Your script with variables and loops works perfectly.",
-    "failureMessage": "Run the script and write the last line of output to /root/answer.txt"
+    "script": "grep -q 'PermitRootLogin no' /root/ssh-hardening.conf &&\ngrep -q 'PasswordAuthentication no' /root/ssh-hardening.conf &&\ngrep -q 'AllowUsers' /root/ssh-hardening.conf &&\ngrep -q '/etc/passwd' /root/audit.rules &&\ngrep -q '/etc/shadow' /root/audit.rules &&\ngrep -qi 'PAM' /root/access-notes.txt &&\necho PASS || echo FAIL",
+    "successMessage": "The SSH configuration and audit rules cover the required hardening.",
+    "failureMessage": "Set PermitRootLogin no, PasswordAuthentication no, AllowUsers, audit watches for passwd/shadow, and explain PAM."
   },
   "hints": [
-    "Variables: name=\"value\" (no spaces around =)",
-    "Use variable: $name or ${name}",
-    "For loop syntax: for i in {1..5}; do ... done"
+    "sshd_config directives are one per line.",
+    "auditctl -w /etc/passwd -p wa -k identity watches writes and attribute changes.",
+    "PAM modules handle authentication, account, password, and session checks."
   ],
-  "aiContext": {
-    "allowedCommands": ["nano", "chmod", "bash", "cat", "echo"],
-    "blockedCommands": []
-  },
   "examQuestion": {
     "marks": 5,
-    "question": "How do you define and use a variable in a shell script? Write a for loop that prints numbers 1 to 3.",
-    "modelAnswer": "Define: variable=\"value\" (no spaces around =). Use: $variable or ${variable}. For loop: for i in {1..3}; do echo $i; done"
+    "question": "List four SSH hardening steps and explain how auditd helps detect unauthorized access.",
+    "modelAnswer": "Disable root login, disable password authentication in favour of keys, restrict AllowUsers or AllowGroups, change the default port, and use a firewall. auditd records security-relevant events such as writes to /etc/passwd and /etc/shadow, which can be searched with ausearch."
   }
 }

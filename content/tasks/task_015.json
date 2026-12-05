@@ -1,44 +1,50 @@
 {
   "id": "task_015",
-  "courseId": "linux-fundamentals",
-  "title": "Write Your First Shell Script",
-  "difficulty": "EASY",
-  "estimatedMinutes": 10,
-  "description": "Shell scripts automate repetitive tasks. Let's create a simple 'Hello World' script and learn the basics of script creation and execution.",
+  "courseId": "users-groups",
+  "title": "Delegate Sudo Safely",
+  "labType": "design",
+  "labNote": "sudo is not installed in this browser image, so the drop-in is validated as a file. On a real host you would validate it with visudo -cf before using it.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "The devteam group needs to install and manage services without a root password, but only for specific commands. Write a least-privilege sudoers drop-in.",
   "instructions": [
-    "Create a script file: 'nano /root/hello.sh'",
-    "Add the shebang line: '#!/bin/bash'",
-    "Add a command: 'echo \"Hello, LinuxAdmin!\"'",
-    "Save and exit (Ctrl+O, Enter, Ctrl+X)",
-    "Make it executable: 'chmod +x /root/hello.sh'",
-    "Run it: '/root/hello.sh'",
-    "Write the output you see to /root/answer.txt"
+    "Create /etc/sudoers.d if it does not exist.",
+    "Create /etc/sudoers.d/devteam with: %devteam ALL=(ALL) NOPASSWD: /usr/bin/apt, /usr/bin/systemctl",
+    "Set the file mode to 440.",
+    "Write /root/sudo-notes.txt explaining why a command-specific rule is safer than %devteam ALL=(ALL) ALL.",
+    "If visudo is available, validate the file with visudo -cf /etc/sudoers.d/devteam."
   ],
   "references": [
-    { "title": "Shell Scripting", "url": "/ref/shell-scripting" },
-    { "title": "chmod", "url": "/ref/chmod" },
-    { "title": "Shebang", "url": "/ref/shebang" }
+    {
+      "title": "sudo and sudoers",
+      "url": "/ref/sudo"
+    },
+    {
+      "title": "Users and groups",
+      "url": "/ref/users"
+    }
   ],
-  "skills": ["shell scripting", "chmod", "nano", "script execution"],
+  "skills": [
+    "sudoers",
+    "least privilege",
+    "chmod 440",
+    "visudo"
+  ],
   "initialState": {},
   "check": {
     "type": "shell",
-    "script": "test \"$(cat /root/answer.txt 2>/dev/null)\" = \"Hello, LinuxAdmin!\" && echo PASS || echo FAIL",
-    "successMessage": "Perfect! Your first script runs correctly.",
-    "failureMessage": "Run the script and write its output to /root/answer.txt"
+    "script": "F=/etc/sudoers.d/devteam\ntest -f \"$F\" &&\ntest \"$(stat -c %a \"$F\" 2>/dev/null)\" = 440 &&\ngrep -q '%devteam' \"$F\" &&\ngrep -q 'NOPASSWD' \"$F\" &&\ngrep -Eqi 'least privilege|minimum|specific' /root/sudo-notes.txt &&\necho PASS || echo FAIL",
+    "successMessage": "The sudoers drop-in is scoped to specific commands and has mode 440.",
+    "failureMessage": "Create /etc/sudoers.d/devteam with %devteam and NOPASSWD for specific commands, chmod 440, and explain least privilege in /root/sudo-notes.txt."
   },
   "hints": [
-    "Start with '#!/bin/bash' (shebang)",
-    "Make executable with 'chmod +x'",
-    "Run with './hello.sh' or '/root/hello.sh'"
+    "A sudoers drop-in belongs in /etc/sudoers.d with mode 0440.",
+    "List exact command paths instead of ALL.",
+    "Never edit sudoers directly without visudo on a real system."
   ],
-  "aiContext": {
-    "allowedCommands": ["nano", "chmod", "cat", "echo", "bash"],
-    "blockedCommands": []
-  },
   "examQuestion": {
     "marks": 5,
-    "question": "What is the purpose of the shebang (#!/bin/bash) in a shell script? What does 'chmod +x' do?",
-    "modelAnswer": "The shebang (#!/bin/bash) tells the system which interpreter to use to execute the script. Without it, the script would run in the current shell. 'chmod +x' makes the script executable by adding execute permission for the user, group, and others."
+    "question": "How do you grant a group permission to run only apt and systemctl with sudo, and why is this better than full sudo access?",
+    "modelAnswer": "Create /etc/sudoers.d/devteam with %devteam ALL=(ALL) NOPASSWD: /usr/bin/apt, /usr/bin/systemctl and mode 0440. Restricting the command list limits the damage from mistakes or compromised accounts, following least privilege."
   }
 }

@@ -1,0 +1,50 @@
+{
+  "id": "task_041",
+  "courseId": "server-admin",
+  "title": "Deploy a Web Server Configuration",
+  "labType": "design",
+  "labNote": "Nginx is not installed in this browser VM. The site files and configuration are validated; on a real server you would test with nginx -t and reload the service.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "Host a simple site behind Nginx. Create the document root and a server block that listens on port 80 and serves the site.",
+  "instructions": [
+    "Create /var/www/html/index.html with a heading that contains LinuxAdmin.",
+    "Create /root/nginx-site.conf with a server block: listen 80, server_name lab.example.com, root /var/www/html, index index.html, and a location / block.",
+    "Include access_log and error_log directives.",
+    "Explain in a comment how you would enable the site and reload Nginx.",
+    "Mention the equivalent Apache VirtualHost in one sentence."
+  ],
+  "references": [
+    {
+      "title": "Web servers",
+      "url": "/ref/web-servers"
+    },
+    {
+      "title": "Firewalls",
+      "url": "/ref/firewall"
+    }
+  ],
+  "skills": [
+    "Nginx",
+    "server block",
+    "document root",
+    "Apache VirtualHost"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "test -f /var/www/html/index.html &&\ngrep -qi 'linuxadmin' /var/www/html/index.html &&\ngrep -q 'listen 80' /root/nginx-site.conf &&\ngrep -q 'server_name' /root/nginx-site.conf &&\ngrep -q 'root ' /root/nginx-site.conf &&\necho PASS || echo FAIL",
+    "successMessage": "The site content and Nginx server block are in place.",
+    "failureMessage": "Create /var/www/html/index.html with LinuxAdmin and a server block containing listen 80, server_name, and root."
+  },
+  "hints": [
+    "A server block starts with server { and ends with }.",
+    "root points to the document root, not the URL path.",
+    "Test configuration with nginx -t before reloading."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Compare Apache and Nginx and describe the minimum configuration needed to host a static site.",
+    "modelAnswer": "Apache uses process/thread-per-connection or event MPM and .htaccess; Nginx uses an event-driven worker model and centralized configuration. Both need a listen address, a server name, and a document root, plus firewall access to port 80/443."
+  }
+}

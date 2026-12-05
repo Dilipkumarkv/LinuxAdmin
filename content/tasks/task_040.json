@@ -1,0 +1,55 @@
+{
+  "id": "task_040",
+  "courseId": "networking-security",
+  "title": "Harden Remote Access and Plan a VPN",
+  "labType": "design",
+  "labNote": "VPN and SSH daemons are not runnable in this browser VM. The configuration and command plan is validated instead.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 15,
+  "description": "Employees need secure remote access. Write an SSH key-based access plan and a WireGuard VPN plan that restricts who can reach the internal network.",
+  "instructions": [
+    "Create /root/remote-access.md.",
+    "Include SSH key authentication, PermitRootLogin no, PasswordAuthentication no, and a non-default port.",
+    "Show a WireGuard outline: wg genkey, wg pubkey, a wg0.conf with Address, ListenPort, PrivateKey, Peer, and AllowedIPs.",
+    "Mention the OpenVPN alternative in one sentence.",
+    "Add firewall rules that allow the VPN port and block direct access to internal services."
+  ],
+  "references": [
+    {
+      "title": "SSH",
+      "url": "/ref/ssh"
+    },
+    {
+      "title": "VPN",
+      "url": "/ref/vpn"
+    },
+    {
+      "title": "Firewalls",
+      "url": "/ref/firewall"
+    }
+  ],
+  "skills": [
+    "SSH keys",
+    "WireGuard",
+    "OpenVPN",
+    "AllowedIPs",
+    "firewall"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/remote-access.md\ntest -f \"$F\" &&\ngrep -Eqi 'PermitRootLogin no' \"$F\" &&\ngrep -Eqi 'ssh-keygen|public key|key-based' \"$F\" &&\ngrep -Eqi 'WireGuard|OpenVPN' \"$F\" &&\ngrep -Eqi 'AllowedIPs|firewall' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "The remote-access plan covers SSH keys, a VPN, and firewall restrictions.",
+    "failureMessage": "Include PermitRootLogin no, key-based SSH, WireGuard or OpenVPN, and AllowedIPs or firewall rules."
+  },
+  "hints": [
+    "Generate a key pair with ssh-keygen and copy the public key with ssh-copy-id.",
+    "WireGuard peers exchange public keys and AllowedIPs.",
+    "Allow only the VPN port on the public interface."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Explain how SSH key authentication works and how a VPN differs from exposing a service directly to the internet.",
+    "modelAnswer": "SSH key authentication uses a private key on the client and a public key in the server authorized_keys file; the server challenges the client to prove possession of the private key. A VPN creates an encrypted tunnel so internal services are reachable only through the authenticated tunnel, reducing the public attack surface."
+  }
+}

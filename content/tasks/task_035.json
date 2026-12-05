@@ -1,0 +1,50 @@
+{
+  "id": "task_035",
+  "courseId": "packages",
+  "title": "Configure Repositories and Fix Dependencies",
+  "labType": "design",
+  "labNote": "Package installation is a design exercise in this browser image. The commands and repository syntax are validated as a plan.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "A developer needs Python 3.10, and another package is stuck half-installed. Write the repository and repair commands.",
+  "instructions": [
+    "Create /root/repo-plan.txt.",
+    "Show add-apt-repository ppa:deadsnakes/ppa, apt update, and apt install python3.10.",
+    "Show apt --fix-broken install for the half-installed package.",
+    "Show the format of a sources.list entry: deb http://archive.ubuntu.com/ubuntu jammy main.",
+    "Mention apt-mark hold and unhold for controlling upgrades."
+  ],
+  "references": [
+    {
+      "title": "Repositories and dependencies",
+      "url": "/ref/repositories"
+    },
+    {
+      "title": "dpkg and apt",
+      "url": "/ref/dpkg-apt"
+    }
+  ],
+  "skills": [
+    "add-apt-repository",
+    "sources.list",
+    "--fix-broken",
+    "apt-mark hold"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/repo-plan.txt\ntest -f \"$F\" || exit 1\nfor k in add-apt-repository '--fix-broken' 'sources.list' 'apt update'; do grep -q \"$k\" \"$F\" || exit 1; done\necho PASS || echo FAIL",
+    "successMessage": "The repository and dependency repair plan is complete.",
+    "failureMessage": "Include add-apt-repository, --fix-broken, sources.list, and apt update in /root/repo-plan.txt."
+  },
+  "hints": [
+    "Third-party repositories are added with add-apt-repository.",
+    "apt --fix-broken install repairs unmet dependencies.",
+    "A deb line has type, URL, suite, and components."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "How do you add a third-party apt repository and repair a package with unmet dependencies?",
+    "modelAnswer": "Add the repository with add-apt-repository, run apt update, then install the package. For broken dependencies run apt --fix-broken install, inspect the error, and avoid mixing incompatible repositories."
+  }
+}

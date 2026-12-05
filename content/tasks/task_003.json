@@ -1,46 +1,53 @@
 {
   "id": "task_003",
-  "courseId": "platform-intro",
-  "title": "Reading and Writing Files",
+  "courseId": "os-intro",
+  "title": "Identify the Distribution and Kernel",
+  "labType": "terminal",
   "difficulty": "EASY",
-  "estimatedMinutes": 5,
-  "description": "The most basic Linux skills are reading files with 'cat' and writing with 'echo' or 'cat > file'. Let's practice.",
+  "estimatedMinutes": 7,
+  "description": "A Linux administrator must know the kernel release and distribution before installing packages or drivers. Inspect the live system and save a short report.",
   "instructions": [
-    "A note has been left for you at /root/welcome.txt",
-    "Read it using 'cat /root/welcome.txt'",
-    "The note contains a secret word",
-    "Write that secret word to /root/answer.txt"
+    "Run uname -r to get the kernel release and uname -a to see the full system information.",
+    "Run cat /etc/os-release to identify the distribution.",
+    "Run uname -m to see the machine hardware name.",
+    "Write the kernel release on the first line of /root/sysinfo.txt and the PRETTY_NAME line from /etc/os-release on the second line."
   ],
   "references": [
-    { "title": "cat", "url": "/ref/cat" },
-    { "title": "echo", "url": "/ref/echo" },
-    { "title": "Redirection", "url": "/ref/redirection" }
-  ],
-  "skills": ["cat", "echo", "redirection"],
-  "initialState": {
-    "files": {
-      "/root/welcome.txt": "Welcome to LinuxAdmin! The secret word is: terminal"
+    {
+      "title": "uname",
+      "url": "/ref/uname"
+    },
+    {
+      "title": "/etc/os-release",
+      "url": "/ref/os-release"
+    },
+    {
+      "title": "/proc",
+      "url": "/ref/proc"
     }
-  },
+  ],
+  "skills": [
+    "uname",
+    "os-release",
+    "uname -m",
+    "kernel version"
+  ],
+  "initialState": {},
   "check": {
-    "type": "file-content",
-    "path": "/root/answer.txt",
-    "regex": "terminal",
-    "successMessage": "Perfect! You found the secret word.",
-    "failureMessage": "Read the welcome.txt file again and write the secret word to answer.txt"
+    "type": "shell",
+    "script": "test \"$(head -n1 /root/sysinfo.txt 2>/dev/null)\" = \"$(uname -r)\" &&\ntest \"$(sed -n '2p' /root/sysinfo.txt 2>/dev/null | cut -d= -f1)\" = PRETTY_NAME &&\necho PASS || echo FAIL",
+    "successMessage": "Correct. The kernel release and distribution are recorded.",
+    "failureMessage": "The first line must equal uname -r and the second line must be the PRETTY_NAME line from /etc/os-release."
   },
   "hints": [
-    "Use 'cat /root/welcome.txt' to read the file",
-    "The secret word is at the end of the message",
-    "Use 'echo terminal > /root/answer.txt' to write it"
+    "uname -r prints only the kernel release.",
+    "grep PRETTY_NAME /etc/os-release shows the distribution name.",
+    "Write both lines with uname -r > /root/sysinfo.txt and then append the PRETTY_NAME line.",
+    "/proc/cmdline is not provided by this browser VM; uname -a and /etc/os-release describe the system."
   ],
-  "aiContext": {
-    "allowedCommands": ["cat", "echo", "ls"],
-    "blockedCommands": []
-  },
   "examQuestion": {
     "marks": 2,
-    "question": "What is the difference between 'cat file.txt' and 'echo hello > file.txt'?",
-    "modelAnswer": "'cat file.txt' reads and displays file contents. 'echo hello > file.txt' writes 'hello' to file.txt, overwriting it. Use '>>' to append instead of overwrite."
+    "question": "What information does uname -a show, and where would you look to identify the Linux distribution?",
+    "modelAnswer": "uname -a shows the kernel name, hostname, kernel release, build information, architecture, and operating system. The distribution is identified in /etc/os-release (PRETTY_NAME)."
   }
 }

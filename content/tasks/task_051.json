@@ -1,0 +1,50 @@
+{
+  "id": "task_051",
+  "courseId": "monitoring-hardening",
+  "title": "Configure Fail2Ban for SSH",
+  "labType": "design",
+  "labNote": "Fail2Ban is not installed in the browser VM. The jail configuration is validated as a file.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "Repeated failed logins should trigger an automatic ban. Write a jail.local that bans an IP for one hour after three failures in ten minutes.",
+  "instructions": [
+    "Create /root/jail.local.",
+    "Add an [sshd] section with enabled = true, port = ssh, maxretry = 3, findtime = 10m, and bantime = 1h.",
+    "Set the action to iptables-multiport.",
+    "Create /root/fail2ban-plan.txt with install, enable, status, and unban commands.",
+    "Explain what fail2ban-client status sshd shows."
+  ],
+  "references": [
+    {
+      "title": "Fail2Ban",
+      "url": "/ref/fail2ban"
+    },
+    {
+      "title": "Firewalls",
+      "url": "/ref/firewall"
+    }
+  ],
+  "skills": [
+    "Fail2Ban",
+    "jail.local",
+    "brute-force protection",
+    "iptables"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/jail.local\nP=/root/fail2ban-plan.txt\ntest -f \"$F\" && test -f \"$P\" &&\ngrep -q '\\[sshd\\]' \"$F\" &&\ngrep -Eq '^[[:space:]]*enabled[[:space:]]*=[[:space:]]*true' \"$F\" &&\ngrep -Eq '^[[:space:]]*port[[:space:]]*=[[:space:]]*ssh' \"$F\" &&\ngrep -Eq '^[[:space:]]*maxretry[[:space:]]*=[[:space:]]*3' \"$F\" &&\ngrep -Eq '^[[:space:]]*findtime[[:space:]]*=[[:space:]]*10m' \"$F\" &&\ngrep -Eq '^[[:space:]]*bantime[[:space:]]*=[[:space:]]*1h' \"$F\" &&\ngrep -Eq '^[[:space:]]*action[[:space:]]*=[[:space:]]*iptables-multiport' \"$F\" &&\ngrep -q 'fail2ban-client' \"$P\" &&\necho PASS || echo FAIL",
+    "successMessage": "The jail configuration and operational plan are complete.",
+    "failureMessage": "Include [sshd], enabled = true, port = ssh, maxretry = 3, findtime = 10m, bantime = 1h, action = iptables-multiport, and fail2ban-client in the requested files."
+  },
+  "hints": [
+    "jail.local overrides jail.conf and survives package upgrades.",
+    "findtime is the window in which failures are counted.",
+    "fail2ban-client status sshd lists banned IPs."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Explain how Fail2Ban protects SSH and the meaning of maxretry, findtime, and bantime.",
+    "modelAnswer": "Fail2Ban watches authentication logs and adds firewall rules for sources that fail repeatedly. maxretry is the number of failures, findtime is the counting window, and bantime is how long the source is banned."
+  }
+}

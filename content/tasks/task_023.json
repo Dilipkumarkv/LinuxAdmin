@@ -1,0 +1,52 @@
+{
+  "id": "task_023",
+  "courseId": "scheduling-ipc",
+  "title": "Diagnose a Failing Cron Backup",
+  "labType": "terminal",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "A nightly backup started failing after a server migration. Read the sample cron log and identify the causes before changing anything.",
+  "instructions": [
+    "Read /root/cron-scenario.log.",
+    "Identify at least three distinct causes: a permission problem, a missing command or PATH problem, and a missing destination directory.",
+    "Write /root/cron-diagnosis.txt with one section per cause and a concrete fix for each.",
+    "Include a note about ending the crontab file with a newline, a common cause of silently skipped jobs."
+  ],
+  "references": [
+    {
+      "title": "cron",
+      "url": "/ref/cron"
+    },
+    {
+      "title": "Logs",
+      "url": "/ref/logs"
+    }
+  ],
+  "skills": [
+    "cron troubleshooting",
+    "PATH",
+    "permissions",
+    "log analysis"
+  ],
+  "initialState": {
+    "files": {
+      "/root/cron-scenario.log": "Jan  5 02:00:01 db01 CRON[4121]: (root) CMD (/root/backup.sh)\nJan  5 02:00:01 db01 CRON[4122]: (root) MAIL (mailed 42 bytes of output)\nJan  5 02:00:02 db01 backup.sh: bash: /root/backup.sh: Permission denied\nJan  5 02:00:02 db01 backup.sh: tar: /backup: Cannot open: No such file or directory\nJan  5 02:00:02 db01 backup.sh: mysqldump: command not found\nJan  5 02:00:02 db01 CRON[4121]: (CRON) error (grandchild #4121 failed with exit status 127)\n"
+    }
+  },
+  "check": {
+    "type": "shell",
+    "script": "F=/root/cron-diagnosis.txt\ntest -f \"$F\" &&\ngrep -Eqi 'permission' \"$F\" &&\ngrep -Eqi 'PATH' \"$F\" &&\ngrep -Eqi 'director|mkdir' \"$F\" &&\ngrep -Eqi 'newline' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "The diagnosis covers permissions, PATH, the missing directory, and the newline issue.",
+    "failureMessage": "Write a cause and fix for permissions, PATH, the missing directory, and the crontab newline in /root/cron-diagnosis.txt."
+  },
+  "hints": [
+    "Cron runs with a minimal PATH.",
+    "The script itself must be executable.",
+    "The target directory must exist before tar runs."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "A cron job works when run manually but fails from cron. List four likely causes and how to diagnose them.",
+    "modelAnswer": "Check the script execute permission, use absolute paths because cron has a minimal PATH, ensure working directories and destination paths exist, verify the crontab ends with a newline, and inspect mail or journal/syslog output for errors."
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "id": "task_043",
+  "courseId": "server-admin",
+  "title": "Set Up and Back Up a Database",
+  "labType": "design",
+  "labNote": "MySQL/PostgreSQL servers are not installed in this browser VM. The SQL and backup plan is validated as configuration knowledge.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 15,
+  "description": "A web application needs a database and a tested backup. Write the install, hardening, user creation, and dump/restore plan.",
+  "instructions": [
+    "Create /root/db-plan.md.",
+    "Show apt install mysql-server and mysql_secure_installation.",
+    "Show SQL to CREATE DATABASE appdb, CREATE USER appuser, and GRANT privileges.",
+    "Show a backup with mysqldump and a restore with mysql appdb < backup.sql.",
+    "Add the PostgreSQL equivalents pg_dump and psql in one short section."
+  ],
+  "references": [
+    {
+      "title": "Databases",
+      "url": "/ref/databases"
+    },
+    {
+      "title": "Backup commands",
+      "url": "/ref/backup"
+    }
+  ],
+  "skills": [
+    "MySQL",
+    "PostgreSQL",
+    "mysqldump",
+    "GRANT",
+    "restore"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/db-plan.md\ntest -f \"$F\" || exit 1\nfor k in 'CREATE DATABASE' 'CREATE USER' 'GRANT' mysqldump mysql_secure_installation; do grep -q \"$k\" \"$F\" || exit 1; done\necho PASS || echo FAIL",
+    "successMessage": "The database plan covers hardening, users, privileges, and backup/restore.",
+    "failureMessage": "Include CREATE DATABASE, CREATE USER, GRANT, mysqldump, and mysql_secure_installation in /root/db-plan.md."
+  },
+  "hints": [
+    "Grant only the privileges the application needs.",
+    "mysqldump writes SQL that can recreate the database.",
+    "Test a restore into a separate database before relying on a backup."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Describe how to create a least-privilege database user and take a consistent logical backup.",
+    "modelAnswer": "Create the database and user, grant only the required privileges on that database, then run mysqldump with a consistent snapshot option. Store the dump off-host and test the restore regularly."
+  }
+}

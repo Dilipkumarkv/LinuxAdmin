@@ -10,11 +10,15 @@ export interface Course {
   prerequisites?: string[];
 }
 
+export type LabType = 'terminal' | 'design';
+
 export interface Task {
   id: string;
   courseId: string;
   title: string;
   description: string;
+  labType?: LabType;
+  labNote?: string;
   difficulty: 'EASY' | 'MEDIUM' | 'HARD';
   estimatedMinutes: number;
   instructions: string[];
@@ -23,7 +27,6 @@ export interface Task {
   initialState: InitialState;
   check: any;
   hints: string[];
-  aiContext: AIContext;
   examQuestion?: ExamQuestion;
 }
 
@@ -35,12 +38,6 @@ export interface Reference {
 export interface InitialState {
   files?: Record<string, string>;
   commands?: string[];
-  snapshots?: string[];
-}
-
-export interface AIContext {
-  allowedCommands: string[];
-  blockedCommands?: string[];
 }
 
 export interface ExamQuestion {
@@ -52,149 +49,152 @@ export interface ExamQuestion {
 
 export const COURSES: Course[] = [
   {
-    id: 'platform-intro',
-    title: 'Platform Introduction',
-    description: 'Get familiar with the LinuxAdmin platform and basic terminal usage',
+    id: 'os-intro',
+    title: 'Introduction to Operating Systems',
+    description:
+      'Operating-system roles, Linux installation planning, the boot chain, virtualization, and first steps in the command line.',
     week: 1,
     difficulty: 'beginner',
-    estimatedHours: 1,
-    tasks: ['task_001', 'task_002', 'task_003'],
+    estimatedHours: 3,
+    tasks: ['task_001', 'task_002', 'task_003', 'task_004'],
     co: ['CO1', 'CO5']
   },
   {
-    id: 'linux-start',
-    title: 'First Steps in Linux',
-    description: 'Navigate the filesystem, manage files, and read logs',
-    week: 1,
-    difficulty: 'beginner',
-    estimatedHours: 2,
-    tasks: ['task_004', 'task_005', 'task_006', 'task_007', 'task_008', 'task_009', 'task_010', 'task_011'],
-    co: ['CO1', 'CO5']
-  },
-  {
-    id: 'linux-fundamentals',
-    title: 'Linux Fundamentals',
-    description: 'Kernel, shell, and basic scripting',
+    id: 'kernel-shell',
+    title: 'Kernel and Shell',
+    description:
+      'Kernel versus user space, kernel modules, the shell, and shell scripts with variables, conditions, and loops.',
     week: 2,
     difficulty: 'beginner',
     estimatedHours: 3,
-    tasks: ['task_012', 'task_013', 'task_014', 'task_015', 'task_016', 'task_017'],
-    co: ['CO1', 'CO2']
+    tasks: ['task_005', 'task_006', 'task_007', 'task_008'],
+    co: ['CO1', 'CO2', 'CO5']
   },
   {
-    id: 'filesystem-permissions',
-    title: 'Filesystem & Permissions',
-    description: 'Directory structure, permissions, ACLs, and mounting',
+    id: 'filesystem',
+    title: 'Linux File System and Hierarchy',
+    description:
+      'The filesystem hierarchy, file types, permissions, ownership, ACLs, and mounting filesystems.',
     week: 3,
     difficulty: 'beginner',
     estimatedHours: 3,
-    tasks: ['task_018', 'task_019', 'task_020', 'task_021', 'task_022'],
+    tasks: ['task_009', 'task_010', 'task_011', 'task_012'],
     co: ['CO1', 'CO3']
   },
   {
-    id: 'user-administration',
-    title: 'User Administration',
-    description: 'User/group management, sudo, PAM, and auditd',
+    id: 'users-groups',
+    title: 'User and Group Management',
+    description:
+      'Accounts, groups, password aging, sudo delegation, SSH access rules, PAM concepts, and auditd.',
     week: 4,
     difficulty: 'intermediate',
     estimatedHours: 3,
-    tasks: ['task_023', 'task_024', 'task_025', 'task_026', 'task_027'],
+    tasks: ['task_013', 'task_014', 'task_015', 'task_016'],
     co: ['CO1', 'CO3']
   },
   {
-    id: 'process-control',
-    title: 'Process Control',
-    description: 'Process management, signals, priority, and troubleshooting',
+    id: 'process-management',
+    title: 'Process Management',
+    description:
+      'Process anatomy, states, signals, priorities, and troubleshooting CPU-hungry or stuck processes.',
     week: 5,
     difficulty: 'intermediate',
     estimatedHours: 3,
-    tasks: ['task_028', 'task_029', 'task_030', 'task_031', 'task_032'],
-    co: ['CO2', 'CO5']
+    tasks: ['task_017', 'task_018', 'task_019', 'task_020'],
+    co: ['CO1', 'CO5']
   },
   {
-    id: 'automation-ipc',
-    title: 'Automation & IPC',
-    description: 'Cron, at, and inter-process communication',
+    id: 'scheduling-ipc',
+    title: 'Job Scheduling and IPC',
+    description:
+      'cron and at jobs, diagnosing failed schedules, and inter-process communication with named pipes.',
     week: 6,
     difficulty: 'intermediate',
-    estimatedHours: 2,
-    tasks: ['task_033', 'task_034', 'task_035', 'task_036'],
-    co: ['CO2']
-  },
-  {
-    id: 'performance-tuning',
-    title: 'Performance Tuning',
-    description: 'Resource monitoring, memory, swap, and optimization',
-    week: 7,
-    difficulty: 'intermediate',
-    estimatedHours: 2,
-    tasks: ['task_037', 'task_038', 'task_039', 'task_040'],
+    estimatedHours: 3,
+    tasks: ['task_021', 'task_022', 'task_023', 'task_024'],
     co: ['CO2', 'CO5']
   },
   {
-    id: 'storage-management',
-    title: 'Storage Management',
-    description: 'LVM, RAID, partitioning, and disk optimization',
+    id: 'resource-management',
+    title: 'Resource Management',
+    description:
+      'CPU and memory monitoring, swap, memory-leak investigation, and performance recommendations.',
+    week: 7,
+    difficulty: 'intermediate',
+    estimatedHours: 3,
+    tasks: ['task_025', 'task_026', 'task_027', 'task_028'],
+    co: ['CO1', 'CO5']
+  },
+  {
+    id: 'storage',
+    title: 'Storage and Disk Management',
+    description:
+      'Disk usage, partitions, filesystems, LVM, and RAID 1 design and recovery.',
     week: 8,
     difficulty: 'advanced',
     estimatedHours: 3,
-    tasks: ['task_041', 'task_042', 'task_043', 'task_044', 'task_045'],
-    co: ['CO1', 'CO4']
+    tasks: ['task_029', 'task_030', 'task_031', 'task_032'],
+    co: ['CO1', 'CO3', 'CO4', 'CO5']
   },
   {
-    id: 'package-management',
+    id: 'packages',
     title: 'Package Management',
-    description: 'apt, dpkg, repositories, and dependency management',
+    description:
+      'dpkg and apt, repositories, dependency repair, and building a local package repository.',
     week: 9,
     difficulty: 'beginner',
-    estimatedHours: 2,
-    tasks: ['task_046', 'task_047', 'task_048', 'task_049'],
-    co: ['CO1']
+    estimatedHours: 3,
+    tasks: ['task_033', 'task_034', 'task_035', 'task_036'],
+    co: ['CO1', 'CO3']
   },
   {
-    id: 'network-security',
-    title: 'Network & Security',
-    description: 'Network configuration, firewalls, SSH, and VPN',
+    id: 'networking-security',
+    title: 'Networking and Security',
+    description:
+      'Interfaces, addressing, DNS and routes, connectivity troubleshooting, firewalls, SSH, and VPN planning.',
     week: 10,
     difficulty: 'advanced',
     estimatedHours: 3,
-    tasks: ['task_050', 'task_051', 'task_052', 'task_053', 'task_054'],
-    co: ['CO3', 'CO4']
+    tasks: ['task_037', 'task_038', 'task_039', 'task_040'],
+    co: ['CO3', 'CO5']
   },
   {
-    id: 'server-deployment',
-    title: 'Server Deployment',
-    description: 'Web servers, databases, SSL, and load balancing',
+    id: 'server-admin',
+    title: 'Linux Server Administration',
+    description:
+      'Web servers, virtual hosts, databases, TLS, and load-balancing configuration.',
     week: 11,
     difficulty: 'advanced',
     estimatedHours: 3,
-    tasks: ['task_055', 'task_056', 'task_057', 'task_058', 'task_059'],
-    co: ['CO4']
+    tasks: ['task_041', 'task_042', 'task_043', 'task_044'],
+    co: ['CO3', 'CO4']
   },
   {
-    id: 'operations-backup',
-    title: 'Operations & Backup',
-    description: 'SSH keys, rsync, quotas, and disaster recovery',
+    id: 'remote-backup',
+    title: 'Remote Server Access and Backup Strategies',
+    description:
+      'SSH keys, secure file transfer, tar and rsync backups, disaster recovery, and disk quotas.',
     week: 12,
     difficulty: 'advanced',
-    estimatedHours: 2,
-    tasks: ['task_060', 'task_061', 'task_062', 'task_063'],
-    co: ['CO2', 'CO4']
+    estimatedHours: 3,
+    tasks: ['task_045', 'task_046', 'task_047', 'task_048'],
+    co: ['CO2', 'CO3']
   },
   {
-    id: 'production-hardening',
-    title: 'Production Hardening',
-    description: 'Monitoring, Fail2Ban, SELinux/AppArmor, and security auditing',
+    id: 'monitoring-hardening',
+    title: 'Server Monitoring and Performance Optimization',
+    description:
+      'Log analysis, unauthorized-access detection, Fail2Ban, SELinux/AppArmor, auditing, and performance tuning.',
     week: 13,
     difficulty: 'advanced',
     estimatedHours: 3,
-    tasks: ['task_064', 'task_065', 'task_066', 'task_067'],
+    tasks: ['task_049', 'task_050', 'task_051', 'task_052'],
     co: ['CO3', 'CO5']
   }
 ];
 
 export function getCourse(id: string): Course | undefined {
-  return COURSES.find(c => c.id === id);
+  return COURSES.find((course) => course.id === id);
 }
 
 export function getTasksForCourse(courseId: string): string[] {
@@ -203,9 +203,9 @@ export function getTasksForCourse(courseId: string): string[] {
 }
 
 export function getAllTaskIds(): string[] {
-  return COURSES.flatMap(c => c.tasks);
+  return COURSES.flatMap((course) => course.tasks);
 }
 
 export function getCourseByWeek(week: number): Course | undefined {
-  return COURSES.find(c => c.week === week);
+  return COURSES.find((course) => course.week === week);
 }

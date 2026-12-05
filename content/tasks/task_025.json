@@ -1,0 +1,49 @@
+{
+  "id": "task_025",
+  "courseId": "resource-management",
+  "title": "Monitor CPU and Memory",
+  "labType": "terminal",
+  "difficulty": "EASY",
+  "estimatedMinutes": 8,
+  "description": "Before tuning a server, collect baseline resource data. Capture memory, virtual-memory, CPU-load, and top-process information.",
+  "instructions": [
+    "Save free -m to /root/free.txt.",
+    "Save the memory counters: cat /proc/meminfo > /root/meminfo.txt.",
+    "Save ps aux --sort=-%mem | head -6 to /root/top-mem.txt.",
+    "Save uptime to /root/uptime.txt.",
+    "Write one sentence in /root/resource-notes.txt about the memory or CPU pressure you observed."
+  ],
+  "references": [
+    {
+      "title": "Memory tools",
+      "url": "/ref/free"
+    },
+    {
+      "title": "Performance tuning",
+      "url": "/ref/performance"
+    }
+  ],
+  "skills": [
+    "free",
+    "/proc/meminfo",
+    "uptime",
+    "ps aux"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "test -s /root/free.txt &&\ntest -s /root/meminfo.txt &&\ntest -s /root/top-mem.txt &&\ntest -s /root/uptime.txt &&\ngrep -Eqi 'memory|cpu' /root/resource-notes.txt &&\necho PASS || echo FAIL",
+    "successMessage": "The baseline resource reports are saved.",
+    "failureMessage": "Save free -m, /proc/meminfo, top memory processes, and uptime, then add a one-sentence observation."
+  },
+  "hints": [
+    "free -m shows memory in MiB.",
+    "/proc/meminfo has MemTotal, MemAvailable, SwapTotal, and the other raw counters.",
+    "ps aux --sort=-%mem shows which processes use the most memory."
+  ],
+  "examQuestion": {
+    "marks": 2,
+    "question": "What do the free and available columns in free -m mean?",
+    "modelAnswer": "free is memory not currently in use. available estimates how much memory can be given to new applications without swapping, including reclaimable cache."
+  }
+}

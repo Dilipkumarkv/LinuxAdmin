@@ -1,0 +1,51 @@
+{
+  "id": "task_031",
+  "courseId": "storage",
+  "title": "Extend Storage with LVM",
+  "labType": "design",
+  "labNote": "LVM kernel devices are not available in the browser VM. The plan is validated as configuration knowledge.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 15,
+  "description": "LVM adds a flexible layer between disks and filesystems. Plan a volume group, logical volume, and an online extension.",
+  "instructions": [
+    "Create /root/lvm-plan.md.",
+    "Show pvcreate /dev/sdb, vgcreate vgdata /dev/sdb, and lvcreate -L 10G -n lvdata vgdata.",
+    "Show mkfs.ext4 /dev/vgdata/lvdata and a mount to /data.",
+    "Show lvextend -L +5G -r /dev/vgdata/lvdata to grow the filesystem online.",
+    "Include pvdisplay, vgdisplay, and lvdisplay for verification."
+  ],
+  "references": [
+    {
+      "title": "LVM",
+      "url": "/ref/lvm"
+    },
+    {
+      "title": "Partitions and disks",
+      "url": "/ref/storage"
+    }
+  ],
+  "skills": [
+    "pvcreate",
+    "vgcreate",
+    "lvcreate",
+    "lvextend",
+    "LVM"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/lvm-plan.md\ntest -f \"$F\" || exit 1\nfor k in pvcreate vgcreate lvcreate lvextend mkfs.ext4; do grep -q \"$k\" \"$F\" || exit 1; done\necho PASS || echo FAIL",
+    "successMessage": "The LVM plan creates a volume group, logical volume, and online extension.",
+    "failureMessage": "Include pvcreate, vgcreate, lvcreate, lvextend, and mkfs.ext4 in /root/lvm-plan.md."
+  },
+  "hints": [
+    "Physical volumes become volume groups; volume groups contain logical volumes.",
+    "lvextend -r resizes the filesystem with the volume.",
+    "Use pvdisplay, vgdisplay, and lvdisplay to inspect each layer."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Explain the LVM layers and the commands used to create and extend a logical volume.",
+    "modelAnswer": "LVM layers are physical volumes (pvcreate), volume groups (vgcreate), and logical volumes (lvcreate). Format the logical volume with mkfs, mount it, and extend it with lvextend -L +SIZE -r to grow the filesystem online."
+  }
+}

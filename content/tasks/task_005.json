@@ -1,44 +1,53 @@
 {
   "id": "task_005",
-  "courseId": "linux-start",
-  "title": "Absolute and Relative Paths",
-  "difficulty": "EASY",
-  "estimatedMinutes": 5,
-  "description": "Understanding paths is crucial. Absolute paths start with / and work from anywhere. Relative paths are relative to your current directory.",
+  "courseId": "kernel-shell",
+  "title": "Kernel Space, User Space, and Modules",
+  "labType": "design",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 10,
+  "description": "The kernel manages hardware and system calls; user-space programs use those services. Kernel modules let the kernel load drivers and features on demand.",
   "instructions": [
-    "You are in /root. Check with 'pwd'",
-    "List contents of /etc using absolute path: 'ls /etc'",
-    "Change to /etc using 'cd /etc'",
-    "List contents using relative path: 'ls'",
-    "Go back to /root using 'cd /root' or 'cd ~'",
-    "Write 'absolute' or 'relative' to /root/answer.txt depending on which path type starts with /"
+    "Run uname -r and uname -a to record the kernel release and build.",
+    "Run lsmod and read the error. This user-mode VM has no module interface, so note what lsmod would list on a real host.",
+    "Create /root/kernel-notes.txt containing: the kernel release, one sentence explaining kernel space versus user space, and the commands lsmod, modprobe, and rmmod with a short purpose for each."
   ],
   "references": [
-    { "title": "pwd", "url": "/ref/pwd" },
-    { "title": "cd", "url": "/ref/cd" },
-    { "title": "File paths", "url": "/ref/paths" }
+    {
+      "title": "Kernel and modules",
+      "url": "/ref/kernel"
+    },
+    {
+      "title": "/proc",
+      "url": "/ref/proc"
+    },
+    {
+      "title": "Shell scripting",
+      "url": "/ref/shell-scripting"
+    }
   ],
-  "skills": ["pwd", "cd", "ls", "absolute paths", "relative paths"],
+  "skills": [
+    "kernel",
+    "user space",
+    "lsmod",
+    "modprobe",
+    "rmmod"
+  ],
   "initialState": {},
   "check": {
-    "type": "file-content",
-    "path": "/root/answer.txt",
-    "regex": "absolute",
-    "successMessage": "Correct! Absolute paths start with /",
-    "failureMessage": "Absolute paths start with /. Relative paths do not."
+    "type": "shell",
+    "script": "F=/root/kernel-notes.txt\ntest -f \"$F\" &&\ngrep -qF \"$(uname -r)\" \"$F\" &&\ngrep -Eqi 'user space|userspace' \"$F\" &&\ngrep -q 'lsmod' \"$F\" &&\ngrep -q 'modprobe' \"$F\" &&\ngrep -q 'rmmod' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "Your kernel notes are complete.",
+    "failureMessage": "Include the kernel release, kernel-space versus user-space explanation, and lsmod, modprobe, rmmod."
   },
   "hints": [
-    "Absolute path example: /etc/passwd",
-    "Relative path example: passwd (when in /etc)",
-    "The / at the beginning means 'start from root'"
+    "uname -r prints the kernel release.",
+    "lsmod reads /proc/modules, which this VM does not expose; the error is expected.",
+    "modprobe loads a module and rmmod unloads one on a real host."
   ],
-  "aiContext": {
-    "allowedCommands": ["pwd", "ls", "cd", "echo"],
-    "blockedCommands": []
-  },
   "examQuestion": {
-    "marks": 2,
-    "question": "What is the difference between absolute and relative paths? Give an example of each.",
-    "modelAnswer": "Absolute path starts with / and works from anywhere (e.g., /etc/passwd). Relative path is relative to current directory (e.g., passwd when in /etc). Use 'pwd' to know your current directory."
-  }
+    "marks": 5,
+    "question": "Differentiate kernel space and user space. Explain the purpose of lsmod, modprobe, and rmmod.",
+    "modelAnswer": "Kernel space is the privileged memory area where the kernel and drivers run; user space is where normal processes run and must request services through system calls. lsmod lists loaded modules, modprobe loads or removes modules with dependency handling, and rmmod unloads a module directly."
+  },
+  "labNote": "The browser VM has no /proc/modules and cannot load kernel modules. Run uname and lsmod to see the limitation, then write the kernel report; the checker validates the report."
 }

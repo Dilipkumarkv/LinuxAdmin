@@ -1,0 +1,48 @@
+{
+  "id": "task_018",
+  "courseId": "process-management",
+  "title": "Send Signals and Terminate Cleanly",
+  "labType": "terminal",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 10,
+  "description": "Signals are how administrators control processes. SIGTERM asks a process to exit cleanly; SIGKILL forces it. Compare the two.",
+  "instructions": [
+    "Run one combined SIGTERM demo: sleep 300 & P=$!; ps -o pid,comm -p $P; kill -TERM $P; sleep 1; kill -0 $P 2>/dev/null || echo TERM-terminated",
+    "Run one combined SIGKILL demo: sleep 300 & Q=$!; kill -9 $Q; sleep 1; kill -0 $Q 2>/dev/null || echo KILL-terminated",
+    "Write /root/signals.txt listing signal 15 (TERM) and signal 9 (KILL) with their meanings.",
+    "Write /root/signal-report.txt stating that the process was terminated."
+  ],
+  "references": [
+    {
+      "title": "Signals",
+      "url": "/ref/signals"
+    },
+    {
+      "title": "Processes",
+      "url": "/ref/ps"
+    }
+  ],
+  "skills": [
+    "kill",
+    "SIGTERM",
+    "SIGKILL",
+    "process states"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "grep -q '15' /root/signals.txt &&\ngrep -q '9' /root/signals.txt &&\ngrep -Eqi 'TERM' /root/signals.txt &&\ngrep -Eqi 'KILL' /root/signals.txt &&\ngrep -qi 'terminated' /root/signal-report.txt &&\necho PASS || echo FAIL",
+    "successMessage": "You compared SIGTERM and SIGKILL and recorded both.",
+    "failureMessage": "Write 15/TERM and 9/KILL to /root/signals.txt, and terminated to /root/signal-report.txt."
+  },
+  "hints": [
+    "Each terminal command runs in a new shell, so keep the PID and kill in the same command.",
+    "SIGTERM asks a process to exit; SIGKILL cannot be caught and stops it immediately.",
+    "kill -0 does not send a signal; it only checks whether the process exists."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Compare SIGTERM and SIGKILL. When would you use each?",
+    "modelAnswer": "SIGTERM (15) requests a clean shutdown and can be caught so the process can save state. SIGKILL (9) cannot be caught and forcibly removes the process; use it only when SIGTERM does not work."
+  }
+}

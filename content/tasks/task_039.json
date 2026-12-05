@@ -1,0 +1,50 @@
+{
+  "id": "task_039",
+  "courseId": "networking-security",
+  "title": "Write Firewall Rules",
+  "labType": "design",
+  "labNote": "Firewall rule engines are not runnable in this browser VM. The rule set is validated as a written plan.",
+  "difficulty": "MEDIUM",
+  "estimatedMinutes": 12,
+  "description": "A web server should allow only SSH, HTTP, and HTTPS. Write equivalent ufw, iptables, and firewalld rules and a default-deny policy.",
+  "instructions": [
+    "Create /root/firewall-plan.md.",
+    "Show a ufw policy: default deny incoming, allow outgoing, allow 22,80,443/tcp, then enable.",
+    "Show the equivalent iptables rules with a default DROP policy and ACCEPT rules for the three ports.",
+    "Show firewalld commands using --add-service and --permanent.",
+    "Explain why the SSH rule must be correct before enabling a remote firewall."
+  ],
+  "references": [
+    {
+      "title": "Firewalls",
+      "url": "/ref/firewall"
+    },
+    {
+      "title": "Networking basics",
+      "url": "/ref/network"
+    }
+  ],
+  "skills": [
+    "ufw",
+    "iptables",
+    "firewalld",
+    "default deny"
+  ],
+  "initialState": {},
+  "check": {
+    "type": "shell",
+    "script": "F=/root/firewall-plan.md\ntest -f \"$F\" &&\ngrep -q 'default deny' \"$F\" &&\ngrep -q '443' \"$F\" &&\ngrep -q '22' \"$F\" &&\ngrep -Eqi 'iptables|firewall-cmd|ufw' \"$F\" &&\necho PASS || echo FAIL",
+    "successMessage": "The firewall plan allows only the required services.",
+    "failureMessage": "Include default deny, ports 22/80/443, and at least one of ufw, iptables, or firewall-cmd."
+  },
+  "hints": [
+    "Order matters in iptables: append ACCEPT rules before the default policy drops traffic.",
+    "ufw allow 22/tcp, ufw allow 80/tcp, ufw allow 443/tcp.",
+    "Test from a second session before closing your current SSH connection."
+  ],
+  "examQuestion": {
+    "marks": 5,
+    "question": "Write the firewall policy for a web server that allows only SSH, HTTP, and HTTPS, and explain the risk of enabling it remotely.",
+    "modelAnswer": "Set the default incoming policy to deny, then allow 22/tcp, 80/tcp, and 443/tcp. Enabling a remote firewall can lock you out if the SSH rule or provider firewall is wrong, so test from another session and keep console access."
+  }
+}

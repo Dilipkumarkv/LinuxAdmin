@@ -1,42 +1,53 @@
 {
   "id": "task_006",
-  "courseId": "linux-start",
-  "title": "Set Up a Project Layout",
+  "courseId": "kernel-shell",
+  "title": "Write and Run Your First Shell Script",
+  "labType": "terminal",
   "difficulty": "EASY",
-  "estimatedMinutes": 5,
-  "description": "Create a standard project directory structure. This is a common task for organizing code, configs, and logs.",
+  "estimatedMinutes": 10,
+  "description": "A shell script is a text file of commands. The shebang chooses the interpreter, and the execute bit allows the script to run as a program.",
   "instructions": [
-    "You are in /root",
-    "Create a directory 'myproject' with subdirectories: src, config, logs, data",
-    "Use 'mkdir -p' to create all at once",
-    "Verify the structure with 'ls -R myproject'",
-    "Write the full path of the logs directory to /root/answer.txt"
+    "Create /root/bin if it does not exist.",
+    "Create /root/bin/hello.sh using cat > /root/bin/hello.sh << \"EOF\" (or a heredoc of your choice).",
+    "Add the shebang #!/bin/bash, set name=\"Student\", and print Hello, $name!",
+    "Make it executable with chmod +x /root/bin/hello.sh.",
+    "Run /root/bin/hello.sh > /root/hello.out and read the output."
   ],
   "references": [
-    { "title": "mkdir", "url": "/ref/mkdir" },
-    { "title": "ls", "url": "/ref/ls" }
+    {
+      "title": "Shell scripting",
+      "url": "/ref/shell-scripting"
+    },
+    {
+      "title": "chmod",
+      "url": "/ref/chmod"
+    },
+    {
+      "title": "Shell basics",
+      "url": "/ref/shell-basics"
+    }
   ],
-  "skills": ["mkdir", "ls", "directory structure"],
+  "skills": [
+    "shebang",
+    "variables",
+    "chmod +x",
+    "script execution"
+  ],
   "initialState": {},
   "check": {
-    "type": "file-content",
-    "path": "/root/answer.txt",
-    "regex": "/root/myproject/logs",
-    "successMessage": "Perfect! Project structure created correctly.",
-    "failureMessage": "Create the directories and write the full path to the logs directory."
+    "type": "shell",
+    "script": "test -x /root/bin/hello.sh &&\ntest \"$(cat /root/hello.out 2>/dev/null | tr -d '\\r')\" = \"Hello, Student!\" &&\necho PASS || echo FAIL",
+    "successMessage": "Your first script ran correctly.",
+    "failureMessage": "Make hello.sh executable, run it, and save its output to /root/hello.out. The output must be exactly Hello, Student!"
   },
   "hints": [
-    "mkdir -p myproject/src myproject/config myproject/logs myproject/data",
-    "Or: mkdir -p myproject/{src,config,logs,data}",
-    "The full path starts from root: /root/myproject/logs"
+    "Start the file with #!/bin/bash.",
+    "Variables are assigned without spaces: name=\"Student\".",
+    "Use $name inside double quotes when printing."
   ],
-  "aiContext": {
-    "allowedCommands": ["mkdir", "ls", "pwd", "echo"],
-    "blockedCommands": []
-  },
   "examQuestion": {
     "marks": 2,
-    "question": "What does the -p flag do in mkdir command?",
-    "modelAnswer": "The -p flag creates parent directories as needed and doesn't error if the directory already exists. Example: 'mkdir -p a/b/c' creates a, a/b, and a/b/c in one command."
+    "question": "What is the purpose of the shebang line and the chmod +x command?",
+    "modelAnswer": "The shebang tells the kernel which interpreter executes the script, for example #!/bin/bash. chmod +x adds execute permission so the script can run directly."
   }
 }
