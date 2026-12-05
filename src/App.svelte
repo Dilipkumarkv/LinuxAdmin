@@ -294,15 +294,14 @@
         </div>
 
         <div class="border-t border-border bg-surface-2">
-          <div class="flex overflow-x-auto px-4 py-2 gap-2" role="tablist" aria-label="Tasks in this week">
+          <div class="lab-tabs" role="tablist" aria-label="Tasks in this week">
             {#each currentCourse?.tasks || [] as taskId, index}
               <button
                 role="tab"
                 aria-selected={currentTask?.id === taskId}
                 title={getTask(taskId)?.title || taskId}
-                class="px-3 py-1 text-sm rounded border border-border bg-surface whitespace-nowrap hover:bg-surface-2 transition"
+                class="lab-tab"
                 class:bg-accent-soft={currentTask?.id === taskId}
-                class:border-accent={currentTask?.id === taskId}
                 on:click={() => selectTask(taskId)}
               >
                 Lab {index + 1}
@@ -347,7 +346,6 @@
   .gap-3 { gap: 12px; }
   .gap-4 { gap: 16px; }
   .px-4 { padding-left: 16px; padding-right: 16px; }
-  .py-2 { padding-top: 8px; padding-bottom: 8px; }
   .py-3 { padding-top: 12px; padding-bottom: 12px; }
   .mx-2 { margin-left: 8px; margin-right: 8px; }
   .mx-4 { margin-left: 16px; margin-right: 16px; }
@@ -385,22 +383,16 @@
   .bg-surface-2 { background: var(--surface-2); }
   .bg-accent-soft { background: var(--accent-soft); }
   .bg-border { background: var(--border); }
-  .border { border: 1px solid var(--border); }
   .border-t { border-top: 1px solid var(--border); }
   .border-b { border-bottom: 1px solid var(--border); }
   .border-l { border-left: 1px solid var(--border); }
   .border-4 { border-width: 4px; }
   .border-t-accent { border-top-color: var(--accent); }
-  .rounded { border-radius: var(--radius); }
   .rounded-full { border-radius: 9999px; }
   .sticky { position: sticky; }
   .top-0 { top: 0; }
   .z-10 { z-index: 10; }
   .overflow-hidden { overflow: hidden; }
-  .overflow-x-auto { overflow-x: auto; }
-  .whitespace-nowrap { white-space: nowrap; }
-  .transition { transition: all var(--transition); }
-  .hover\:bg-surface-2:hover { background: var(--surface-2); }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   .hidden { display: none; }
   @media (min-width: 640px) { .sm\:inline { display: inline; } }
@@ -412,6 +404,10 @@
     background: color-mix(in srgb, var(--surface) 78%, transparent);
     backdrop-filter: blur(14px);
   }
+  .logo,
+  .logo:hover {
+    text-decoration: none;
+  }
   .logo {
     background: linear-gradient(90deg, var(--accent), var(--fg) 130%);
     -webkit-background-clip: text;
@@ -421,14 +417,50 @@
     letter-spacing: -0.02em;
   }
   .logo::after {
-    content: '▍';
-    color: var(--accent);
-    -webkit-text-fill-color: var(--accent);
-    margin-left: 2px;
+    content: '';
+    display: inline-block;
+    width: 0.42em;
+    height: 0.95em;
+    margin-left: 3px;
+    vertical-align: -0.12em;
+    border-radius: 1px;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent-soft);
     animation: blink 1.1s steps(1) infinite;
   }
   .stat-chip { font-variant-numeric: tabular-nums; }
   .streak { animation: streakPulse 1.4s ease-in-out infinite; }
+  .lab-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 16px;
+  }
+  .lab-tab {
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--fg);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: transform var(--transition), background var(--transition), border-color var(--transition), box-shadow var(--transition), color var(--transition);
+  }
+  .lab-tab:hover {
+    transform: translateY(-1px);
+    border-color: var(--accent-soft);
+    background: var(--surface-2);
+  }
+  .lab-tab.bg-accent-soft {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent-soft), 0 8px 22px var(--accent-soft);
+  }
+  @media (max-width: 560px) {
+    .lab-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   @keyframes blink {
     0%, 49% { opacity: 1; }
     50%, 100% { opacity: 0; }
